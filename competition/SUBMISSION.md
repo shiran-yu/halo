@@ -16,13 +16,15 @@ update this file in the same commit as the manifest, and state no number here th
 ## What changed and why
 
 A text-mode bake on the `hf` tokenizer backend now tokenizes in one process. `build_text_batch_processor`
-(`halo/data/pipeline/text_rows.py`) hands 16,384-row batches to the Rust tokenizer's `encode_batch_fast` on as many
-threads as the map would start workers, and builds `input_ids` and `attention_mask` as Arrow list columns. Before,
-every map worker unpickled its own tokenizer and encoded one row at a time through the Python wrapper.
+(`halo/data/pipeline/text_rows.py`) splits 16,384-row batches across as many threads as the map would start workers,
+each encoding its share with the Rust tokenizer's `encode_batch_fast`, and builds `input_ids` and `attention_mask` as
+Arrow list columns. Before, every map worker unpickled its own tokenizer and encoded one row at a time through the
+Python wrapper.
 
 The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
 `halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
-`Dataset` map takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash it. A
+`Dataset` map or filter takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash
+it. A
 packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
 bisect over free spaces and gathers each column once. Every baked row stays bit-identical: the row's digest check
 passed, and CPU tests compare the new rows with those of the code they replace.
@@ -35,7 +37,8 @@ interleaved repeats after one discarded warm-up launch; the bake is deterministi
 
 - whole sample: 3,230,067.9 without, 6,126,919.6 with the change, gain 1.8968 (+89.68%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches.
+Checks passed on every repeat: inputs, batch digests, cold launches. The result was measured at 5c38ad71; the later
+commit 4fa6075c only moves the tokenizer and settings into the closure the map's cache key reads.
 
 ## How to reproduce
 
