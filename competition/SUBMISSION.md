@@ -5,38 +5,60 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: opt-gpt-oss
+- Model: openai/gpt-oss-20b
+- Category (optimization tracks): tokenization
+- Reference row (optimization tracks): gpt-oss-20b-tokenization-cpu16
+- Best-use tracks: none
+- Team lead: @shiran-yu
+- Branch of the public fork that holds the final code: opt-gpt-oss
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+A text-mode bake on the `hf` tokenizer backend now tokenizes in one process. `build_text_batch_processor`
+(`halo/data/pipeline/text_rows.py`) hands 16,384-row batches to the Rust tokenizer's `encode_batch_fast` on as many
+threads as the map would start workers, and builds `input_ids` and `attention_mask` as Arrow list columns. Before,
+every map worker unpickled its own tokenizer and encoded one row at a time through the Python wrapper.
+
+The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
+`halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
+`Dataset` map takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash it. A
+packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
+bisect over free spaces and gathers each column once. Every baked row stays bit-identical: the row's digest check
+passed, and CPU tests compare the new rows with those of the code they replace.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with gpt-oss-20b's
+tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Modal H200 host and does no GPU work. Each side ran 3
+interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
+
+- whole sample: 3,860,161.1 without, 5,030,893.2 with the change, gain 1.3033 (+30.33%).
+
+Checks passed on every repeat: inputs, batch digests, cold launches.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 39.5 s from
+launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Nothing outside Halo and its pinned dependencies. TRL's `_pack_bfd` stays the fallback of the new packer and the
+reference its tests compare against.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
+tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
+as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
+runs with the GIL released. The `bfd` packer runs only in a packed bake, which this row does not time. Peak memory of
+a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
