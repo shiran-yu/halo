@@ -77,7 +77,8 @@ def _isolated_cache(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("num_proc", [1, _WORKERS])
-def test_a_map_pickles_its_state_once_whatever_the_worker_count(num_proc):
+def test_a_map_pickles_its_state_at_most_once_whatever_the_worker_count(num_proc):
+    """Workers get one pickle; an in-process map takes none, since its fingerprint is the cache name."""
     mapped = coordinated_map(
         _ROWS,
         _scaled,
@@ -89,7 +90,7 @@ def test_a_map_pickles_its_state_once_whatever_the_worker_count(num_proc):
         fn_kwargs={"state": _CountedState(3)},
     )
     assert mapped["y"] == [3 * x + x for x in _ROWS["x"]]
-    assert _CountedState.pickles == 1
+    assert _CountedState.pickles == (1 if num_proc > 1 else 0)
 
 
 def test_every_split_of_a_dataset_dict_shares_the_one_pickle():
@@ -187,7 +188,7 @@ def _scale_on_rank(rank: int, out_dir: str, per_node: bool) -> None:
 
 @pytest.mark.parametrize("per_node", [False, True], ids=["shared-filesystem", "per-node-storage"])
 def test_every_rank_holds_the_single_process_rows_under_its_cache_name(tmp_path, per_node):
-    """Every rank, writing or reading, pickles the state once and ends on the rows and cache name one process
+    """Every rank, writing or reading, pickles the state at most once and ends on the rows and cache name one process
     writes without workers."""
     reference = coordinated_map(
         _ROWS,
@@ -203,7 +204,8 @@ def test_every_rank_holds_the_single_process_rows_under_its_cache_name(tmp_path,
     run_gloo_ranks(_scale_on_rank, _RANKS, str(tmp_path), per_node, env=env)
     for rank in range(_RANKS):
         record = json.loads((tmp_path / f"rank-{rank}.json").read_text())
-        assert record == {"y": list(reference["y"]), "name": getattr(reference, CACHE_KEY_ATTR), "pickles": 1}
+        assert record.pop("pickles") <= 1
+        assert record == {"y": list(reference["y"]), "name": getattr(reference, CACHE_KEY_ATTR)}
 
 
 @pytest.mark.parametrize(

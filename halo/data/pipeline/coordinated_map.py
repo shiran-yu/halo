@@ -215,6 +215,9 @@ def _cached_map_or_filter(
         )
     reject_self_capturing_fn(fn, num_proc, operation_name)
     cache_file_name = map_cache_file_name(operation, fn, dataset, desc, op_kwargs, cache_key_extras=cache_key_extras)
+    if isinstance(dataset, Dataset):
+        # The cache name already keys the callable, closure and kwargs, so datasets need not pickle fn to hash it.
+        op_kwargs.setdefault("new_fingerprint", cache_file_name.removeprefix("cache-").removesuffix(".arrow"))
     # Wrapped after the naming, which reads the bare callable's source and closure. A coroutine function stays bare:
     # datasets' map and filter pick their async path off the callable they are handed.
     if _maps_in_workers(num_proc) and not inspect.iscoroutinefunction(fn):
