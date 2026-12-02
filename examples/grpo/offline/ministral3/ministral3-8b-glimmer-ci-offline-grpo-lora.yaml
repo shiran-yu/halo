@@ -1,0 +1,67 @@
+# Offline GRPO: Ministral 3 8B LoRA on Glimmer-CI groups (8 on-policy samples per train item, rewards from the
+# deterministic scorer via `glimmer_ci.distill grpo-rows`), one GPU. Based on
+# examples/grpo/offline/ministral3/offline-grpo-ministral3-8b-gsm8k.yaml; differences: LoRA, one GPU, long prompts
+# (the system prompt holds the memories and must not be cut), tools, local rows.
+# model_name_or_path is the merged model the groups were sampled from (SFT or SFT+DPO).
+
+# --- Model ---
+model_name_or_path: runs/sft/ministral3-8b-glimmer-ci-lora-merged
+use_liger_kernel: false               # Liger has no applier for this class
+attn_implementation: sdpa             # same kernel on the A6000 (no flash-attn there) and on H100 reruns
+
+# --- Dataset ---
+dataset:
+- data/glimmer_ci/grpo.jsonl
+tools_field: tools
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Offline GRPO ---
+loss_type: dapo
+advantage_method: quantile_norm
+initial_min_log_prob: -0.5            # schedules to -3.0
+drop_degenerate_groups: true          # grpo-rows already drops uniform groups; this keeps the split honest too
+
+# --- Training ---
+seed: 42
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 32       # ~4 groups of 8 per step
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+num_train_epochs: 1.0
+learning_rate: 1.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+bf16: true
+
+# --- Sequence Lengths ---
+max_prompt_length: 4096               # the 512 default would left-cut the memories out of the system prompt
+max_completion_length: 1024           # the sampling cap
+
+# --- Output ---
+output_dir: runs/grpo/ministral3-8b-glimmer-ci-lora
+save_strategy: steps
+save_steps: 50
+eval_strategy: steps
+eval_steps: 50
+save_total_limit: 3
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true

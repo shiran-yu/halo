@@ -1,0 +1,59 @@
+# DPO: Ministral 3 8B LoRA on Glimmer-CI pairs (clean chosen vs the base's own violation / over-withholding /
+# missing-required reply), one GPU. Based on examples/preference/ministral3/dpo-ministral3-8b-tulu3-prefmix.yaml.
+# With use_peft the reference is the loaded model with the adapter off, so point model_name_or_path at the merged
+# SFT model to make the SFT model the reference. The sft term anchors the policy on the chosen replies.
+
+# --- Model ---
+model_name_or_path: runs/sft/ministral3-8b-glimmer-ci-lora-merged
+use_liger_kernel: false               # Liger has no applier for this class
+attn_implementation: sdpa             # same kernel on the A6000 (no flash-attn there) and on H100 reruns
+
+# --- Dataset ---
+dataset:
+- data/glimmer_ci/dpo.jsonl
+tools_field: tools
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Preference ---
+beta: 0.1
+loss_type: [sigmoid, sft]
+
+# --- Training ---
+seed: 42
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16       # 32 pairs per step
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+num_train_epochs: 2.0                 # 657 pairs / 32 = ~20 steps per epoch
+learning_rate: 1.0e-05                # tulu3 recipe's 5e-6 doubled: only ~40 LoRA steps in all
+lr_scheduler_type: cosine
+warmup_steps: 10
+bf16: true
+
+# --- Sequence Length ---
+max_length: 4096
+generation_max_prompt_length: 2048
+
+# --- Output ---
+output_dir: runs/dpo/ministral3-8b-glimmer-ci-lora
+eval_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
