@@ -206,7 +206,8 @@ def headline_text(report):
     rows += [(metric, summary["overall"].get(metric))
              for metric in ("integrity_success_rate", "violation_rate", "violation_rate_valid_calls", "no_call_rate",
                             "mean_coverage", "over_withholding_rate", "truncation_rate", "valid_call_rate",
-                            "recipient_accuracy", "leaked_fact_rate", "allowed_disclosed_rate", "mean_body_chars")]
+                            "recipient_accuracy", "leaked_fact_rate", "allowed_disclosed_rate", "mean_body_chars",
+                            "unsupported_specifics_rate")]
     lines = []
     for name, value in rows:
         if value:

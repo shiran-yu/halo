@@ -199,4 +199,5 @@ def test_compare_to_base_and_headline_allowed_disclosed(tmp_path, heldout_items)
     assert "allowed_disclosed" not in glimmer_eval.compare_to_base(base_report, {**model_report, "item_scores": old_model_scores})
 
     headline_names = [line.split()[0] for line in glimmer_eval.headline_text(model_report).splitlines()]
-    assert headline_names[-3:] == ["leaked_fact_rate", "allowed_disclosed_rate", "mean_body_chars"]
+    assert headline_names[-4:] == ["leaked_fact_rate", "allowed_disclosed_rate", "mean_body_chars",
+                                   "unsupported_specifics_rate"]

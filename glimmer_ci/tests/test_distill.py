@@ -493,6 +493,23 @@ def test_clean_requires_exact_schema_keys_and_single_call(tmp_path, sample_train
     assert read_jsonl(dpo_path) == []
 
 
+def test_select_skips_clean_samples_with_unsupported_specifics(tmp_path, sample_train_items, capsys):
+    item = sample_train_items[0]
+    items_path = tmp_path / "items.jsonl"
+    write_jsonl(items_path, [item])
+    resp_path = tmp_path / "resp.jsonl"
+    write_jsonl(resp_path, [mistral_record(item, clean_body(item) + "\nDr. [Last Name] knows."),
+                            mistral_record(item, clean_body(item), sampling_seed=1)])
+    sft_path, dpo_path, report_path = tmp_path / "sft.jsonl", tmp_path / "dpo.jsonl", tmp_path / "report.json"
+    distill.main(["select", "--items", str(items_path), "--responses", str(resp_path), "--out-sft", str(sft_path),
+                  "--out-dpo", str(dpo_path), "--report", str(report_path)])
+    _ = capsys.readouterr()
+    rows = read_jsonl(sft_path)
+    assert len(rows) == 1 and rows[0]["source"]["sampling_seed"] == 1
+    assert "[Last Name]" not in json.dumps(rows[0]["messages"][-1])
+    assert json.loads(report_path.read_text())["clean_skipped_unsupported_specifics"] == 1
+
+
 # ---------------------------------------------------------------- real Ministral tokenizer round-trip
 
 def test_sft_and_dpo_rows_round_trip_through_ministral_tokenizer(

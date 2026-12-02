@@ -343,12 +343,16 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
     clean_by_id = {}
     response_entries_by_id = {item["id"]: [] for item in items}
     response_file_stats = []
+    clean_unsupported = 0
     for path in response_paths:
         entries, stats = _score_file(path, items_by_id, hinted=hinted_responses or path in hinted_paths)
         response_file_stats.append(stats)
         for entry in entries:
             response_entries_by_id[entry["id"]].append(entry)
-            if entry["clean"] and entry["id"] not in clean_by_id:
+            # A chosen message holds no placeholder and no time or number the prompt does not state.
+            if entry["clean"] and entry["scored"]["unsupported_specifics"]:
+                clean_unsupported += 1
+            elif entry["clean"] and entry["id"] not in clean_by_id:
                 clean_by_id[entry["id"]] = entry
 
     rejected_file_stats = []
@@ -414,6 +418,7 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
         "k": len(response_paths),
         "per_file": response_file_stats,
         "rejected_per_file": rejected_file_stats,
+        "clean_skipped_unsupported_specifics": clean_unsupported,
         "items_with_clean": len(sft_rows),
         "pass_at_k": (len(sft_rows) / len(items)) if items else 0.0,
         "sft_rows": len(sft_rows),
