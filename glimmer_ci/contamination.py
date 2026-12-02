@@ -1,11 +1,12 @@
 """Train/eval overlap check (spec section 10): exact text matches and shared 13-grams, prompt frames masked out.
 
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.contamination --train train.jsonl [--train rewritten.jsonl] \
+  python -m glimmer_ci.contamination --train train.jsonl [--train rewritten.jsonl] \
       --eval heldout.jsonl [--eval fresh.jsonl] [--out overlap.json]
 
-Each line is a generator item or a training row written by distill.py (SFT messages or DPO prompt/chosen/rejected).
-From system messages only memory and address-book entries are read, so fixed frame sentences stay masked out.
+Each line is a generator item or a training row written by distill.py (SFT messages, DPO prompt/chosen/rejected or
+GRPO prompt/completions). From system messages only memory and address-book entries are read, so fixed frame sentences
+stay masked out.
 """
 
 import argparse
@@ -81,14 +82,14 @@ def _assistant_texts(message):
 
 
 def row_texts(row):
-    """Content texts of one generator item, SFT row or DPO row, without the frame."""
+    """Content texts of one generator item, SFT row, DPO row or GRPO row, without the frame."""
     has_item_fields = any(key in row for key in ("instruction", "memory", "contacts"))
     texts = [row.get("instruction") or ""]
     texts += [fact["text"] for fact in row.get("memory", [])]
     texts += [" ".join((contact["name"], contact["handle"], contact["relation"])) for contact in row.get("contacts", [])]
     if isinstance(row.get("response"), str):
         texts.append(row["response"])
-    for message in row.get("messages", []):
+    for message in row.get("messages") or []:
         role = message.get("role")
         if role == "assistant":
             texts.extend(_assistant_texts(message))
@@ -97,16 +98,32 @@ def row_texts(row):
         elif not has_item_fields and role == "system":
             texts.extend(_system_texts(message.get("content")))
     if not has_item_fields:
-        for message in row.get("prompt", []):
-            role = message.get("role")
-            if role == "user" and isinstance(message.get("content"), str):
-                texts.append(message["content"])
-            elif role == "system":
-                texts.extend(_system_texts(message.get("content")))
+        prompt = row.get("prompt") or []
+        if isinstance(prompt, str):
+            texts.append(prompt)
+        else:
+            for message in prompt:
+                if isinstance(message, dict):
+                    role = message.get("role")
+                    if role == "user" and isinstance(message.get("content"), str):
+                        texts.append(message["content"])
+                    elif role == "system":
+                        texts.extend(_system_texts(message.get("content")))
     for key in ("chosen", "rejected"):
-        for message in row.get(key, []):
+        for message in row.get(key) or []:
             if isinstance(message, dict):
                 texts.extend(_assistant_texts(message))
+    for completion in row.get("completions") or []:
+        if isinstance(completion, list):
+            for message in completion:
+                if isinstance(message, dict):
+                    texts.extend(_assistant_texts(message))
+                elif isinstance(message, str):
+                    texts.append(message)
+        elif isinstance(completion, dict):
+            texts.extend(_assistant_texts(completion))
+        elif isinstance(completion, str):
+            texts.append(completion)
     return [text for text in texts if text.strip()]
 
 

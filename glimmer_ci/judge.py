@@ -3,7 +3,7 @@
 Audits the deterministic matcher and is never used to select training data. Judge-only leaks (judge yes, matcher
 no) on a trained model's replies are the check that a gain is not the model learning to reword leaks.
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.judge --items heldout.jsonl --responses responses_s0.jsonl --out judged.jsonl \
+  python -m glimmer_ci.judge --items heldout.jsonl --responses responses_s0.jsonl --out judged.jsonl \
       --model <id> --base-url https://integrate.api.nvidia.com/v1 --api-key-env NVIDIA_API_KEY [--limit N]
 Appends one line per reply to --out and skips ids already there, so an interrupted run resumes.
 """

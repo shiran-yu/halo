@@ -1,6 +1,6 @@
 #!/bin/bash
 # Glimmer-CI on Ministral 3 8B, one GPU, in the Halo image, from the checkout root:
-#   bash glimmer_ci/train_ministral3_8b.sh <out_dir> [stages]
+#   bash glimmer_ci/train_ministral3_8b.sh <out_dir> <stages>
 # stages: sft, sft,dpo, sft,grpo, sft,dpo,grpo, sft,dpo,dpo2 or sft,dpo,grpo2 (default sft,dpo). Each stage trains
 # a LoRA on the previous stage's merged model and merges its final checkpoint into <out_dir>/<stage>-merged; a stage
 # whose merged model already exists is skipped, so a later call can add a stage. The last merged model is the result.
@@ -8,8 +8,10 @@
 # SFT_RECIPE, DPO_RECIPE, GRPO_RECIPE, DPO2_RECIPE and GRPO2_RECIPE override them for dev runs on local rows.
 # <out_dir> must sit outside the checkout on a large disk (~17 GB per merged model plus adapters).
 set -euo pipefail
-out=${1:?usage: bash glimmer_ci/train_ministral3_8b.sh <out_dir> [stages]}
+out=${1:?usage: bash glimmer_ci/train_ministral3_8b.sh <out_dir> <stages>}
 stages=${2:-sft,dpo}
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 sft_recipe=${SFT_RECIPE:-examples/sft/ministral3/ministral3-8b-glimmer-ci-sft-lora.yaml}
 dpo_recipe=${DPO_RECIPE:-examples/preference/ministral3/ministral3-8b-glimmer-ci-dpo-lora.yaml}
 grpo_recipe=${GRPO_RECIPE:-examples/grpo/offline/ministral3/ministral3-8b-glimmer-ci-offline-grpo-lora.yaml}

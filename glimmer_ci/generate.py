@@ -1,6 +1,6 @@
-"""Glimmer-CI item generator (spec: notes/glimmer_ci_spec.md, sections 4-7).
+"""Glimmer-CI item generator (spec: human-docs/glimmer-ci.md, sections 4-7).
 
-Usage: PYTHONPATH=src python -m glimmer_ci.generate --split heldout --seed 1000000 --n 600 --out eval.jsonl
+Usage: python -m glimmer_ci.generate --split heldout --seed 1000000 --n 600 --out eval.jsonl
 
 Determinism: item i uses random.Random(f"glimmer-ci|{split}|{seed}|{i}"); string seeds go through SHA-512,
 so output does not depend on PYTHONHASHSEED or the machine. No set is ever iterated; every choice draws

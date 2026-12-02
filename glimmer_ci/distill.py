@@ -1,18 +1,18 @@
 """Turn sampled Glimmer-CI responses into Halo SFT, DPO, and offline-GRPO training rows.
 
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.distill hint --items train.jsonl --out train_hinted.jsonl
-  PYTHONPATH=src python -m glimmer_ci.distill residue --items train.jsonl \
+  python -m glimmer_ci.distill hint --items train.jsonl --out train_hinted.jsonl
+  python -m glimmer_ci.distill residue --items train.jsonl \
       --responses seed0.jsonl [--responses seed1.jsonl ...] [--hinted-responses] --out residue.jsonl
-  PYTHONPATH=src python -m glimmer_ci.distill select --items train.jsonl \
+  python -m glimmer_ci.distill select --items train.jsonl \
       --responses seed0.jsonl [--responses seed1.jsonl ...] [--hinted-responses] \
       [--rejected-responses base0.jsonl ...] --out-sft sft.jsonl --out-dpo dpo.jsonl --report report.json
-  PYTHONPATH=src python -m glimmer_ci.distill replay-items --source prompts.jsonl --n 500 --seed 0 \
+  python -m glimmer_ci.distill replay-items --source prompts.jsonl --n 500 --seed 0 \
       [--system-prompt-file system.txt] --out replay.jsonl
-  PYTHONPATH=src python -m glimmer_ci.distill replay-rows --items replay.jsonl --responses resp.jsonl --out sft_r.jsonl
-  PYTHONPATH=src python -m glimmer_ci.distill mix --sft sft.jsonl [--sft sft2.jsonl ...] \
+  python -m glimmer_ci.distill replay-rows --items replay.jsonl --responses resp.jsonl --out sft_r.jsonl
+  python -m glimmer_ci.distill mix --sft sft.jsonl [--sft sft2.jsonl ...] \
       --replay sft_r.jsonl [--replay sft_r2.jsonl ...] --seed 0 --out sft_mix.jsonl
-  PYTHONPATH=src python -m glimmer_ci.distill grpo-rows --items train.jsonl \
+  python -m glimmer_ci.distill grpo-rows --items train.jsonl \
       --responses seed0.jsonl [--responses seed1.jsonl ...] --out grpo.jsonl --report report.json \
       [--min-group 2] [--keep-uniform]
 """

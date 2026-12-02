@@ -1,9 +1,9 @@
 """Prepare Glimmer-CI offline-GRPO rows for White Circle scoring and merge WC privacy verdicts.
 
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.wc_rewards prepare --rows R.jsonl [--rows R2.jsonl ...] \
+  python -m glimmer_ci.wc_rewards prepare --rows R.jsonl [--rows R2.jsonl ...] \
       [--uniform U.jsonl] [--all] --out WC_IN.jsonl --report REP.json
-  PYTHONPATH=src python -m glimmer_ci.wc_rewards merge --rows R.jsonl [--rows ...] [--uniform U.jsonl] \
+  python -m glimmer_ci.wc_rewards merge --rows R.jsonl [--rows ...] [--uniform U.jsonl] \
       --scored S.jsonl [--scored S2.jsonl ...] --penalty 0.25 --out OUT.jsonl --report REP.json
 """
 

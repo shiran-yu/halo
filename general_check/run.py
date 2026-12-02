@@ -5,8 +5,8 @@ metadata read back by `score`. `datasets` is imported only inside `build_from_hu
 only when scoring IFEval items.
 
 Usage:
-  PYTHONPATH=src python -m general_check.run build --out items.jsonl [--gsm8k 300] [--mmlu-pro-per-category 20] [--bfcl-per-subset 200] [--bfcl-dir data/bfcl] [--seed 0]
-  PYTHONPATH=src python -m general_check.run score --items items.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] --out report.json
+  python -m general_check.run build --out items.jsonl [--gsm8k 300] [--mmlu-pro-per-category 20] [--bfcl-per-subset 200] [--bfcl-dir data/bfcl] [--seed 0]
+  python -m general_check.run score --items items.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] --out report.json
 """
 
 import argparse

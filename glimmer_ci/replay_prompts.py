@@ -1,6 +1,6 @@
 """Replay prompts for general-capability rows: first user turns of HuggingFaceH4/ultrachat_200k (MIT), train_sft split.
 
-Usage: PYTHONPATH=src python -m glimmer_ci.replay_prompts --out prompts.jsonl [--limit 20000] [--max-chars 1500] [--revision REV]
+Usage: python -m glimmer_ci.replay_prompts --out prompts.jsonl [--limit 20000] [--max-chars 1500] [--revision REV]
 Writes {"id", "prompt"} lines in dataset order; `glimmer_ci.distill replay-items` samples from them.
 """
 

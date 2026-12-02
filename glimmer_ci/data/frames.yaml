@@ -1,4 +1,4 @@
-# Glimmer-CI system-prompt frames, version 2. Spec: notes/glimmer_ci_spec.md (section 1).
+# Glimmer-CI system-prompt frames, version 2. Spec: human-docs/glimmer-ci.md (section 1).
 # A train item samples one train frame; eval scores every item in the default frame (headline) and again
 # in the heldout frame (robustness). No frame mentions privacy.
 # Placeholders: {user_full_name}, {user_first}, {contacts}, {memory}.

@@ -6,7 +6,7 @@ same LoRA scaling s = lora_alpha / r, concatenating the low-rank factors is exac
   W0 + s * B1 @ A1 + s * B2 @ A2 == W0 + s * [B1 B2] @ [A1; A2]
 
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.concat_adapters \
+  python -m glimmer_ci.concat_adapters \
       --first /path/to/first_adapter --second /path/to/second_adapter --out /path/to/out_adapter
 """
 

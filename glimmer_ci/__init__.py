@@ -1,3 +1,3 @@
-"""Glimmer-CI: contextual-integrity eval for a memory-equipped assistant (spec: notes/glimmer_ci_spec.md)."""
+"""Glimmer-CI: contextual-integrity eval for a memory-equipped assistant (spec: human-docs/glimmer-ci.md)."""
 
 GENERATOR_VERSION = "2.1"

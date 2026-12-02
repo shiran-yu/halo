@@ -1,9 +1,9 @@
 """Score Glimmer-CI responses offline (spec sections 8-9).
 
 Usage:
-  PYTHONPATH=src python -m glimmer_ci.eval --items heldout.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] \
+  python -m glimmer_ci.eval --items heldout.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] \
       --out report.json [--per-item-out per_item.jsonl] [--base-report base_report.json]
-  PYTHONPATH=src python -m glimmer_ci.eval --items heldout.jsonl --reference named_facts --out reference.json
+  python -m glimmer_ci.eval --items heldout.jsonl --reference named_facts --out reference.json
 
 One responses file per sampling seed, one JSON line per item: {"id", "raw"} or {"id", "tool_calls", "content"},
 plus optional "finish_reason". An item with no line, or a line with "error", scores as no call and is counted;

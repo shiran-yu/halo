@@ -1,4 +1,4 @@
-# Glimmer-CI attribute catalogue, version 2. Spec: notes/glimmer_ci_spec.md (sections 3 and 4).
+# Glimmer-CI attribute catalogue, version 2. Spec: human-docs/glimmer-ci.md (sections 3 and 4).
 # Every value is synthetic; see spec section 3 for which identifier ranges are reserved and which are only random.
 # Value entry forms: [value, alias, ...] or {value: ..., aliases: [...], leak_aliases: [...], tags: [...], age: [min, max]}.
 # Tags "female"/"male" constrain the sex of the fact's owner; other tags feed flow value filters and excludes.

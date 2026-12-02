@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rebuilds the Glimmer-CI training rows for Ministral-3-8B (data v3): sft.jsonl (task + replay rows) and dpo.jsonl.
-# Run from the directory that holds the glimmer_ci package: bash glimmer_ci/make_data.sh <out_dir>
+# Run from the checkout root: bash glimmer_ci/make_data.sh <out_dir>
 # Samples need vLLM 0.32 and one 48 GB+ GPU; only the two teacher steps need keys (NVIDIA_API_KEY for NVIDIA NIM,
 # NEBIUS_API_KEY for Nebius Token Factory). Data v2 is the same without the second teacher file.
 # A step whose output file already exists is skipped: put the published sample files in <out_dir> to rebuild the

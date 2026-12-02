@@ -6,7 +6,7 @@
 vllm, transformers, torch and peft are imported only inside their backend functions, so the scorer never
 needs them. Each backend returns one record per item, in item order, ready for glimmer_ci.eval.
 
-Usage: PYTHONPATH=src python -m glimmer_ci.backends --backend openai --items heldout.jsonl --out seed0.jsonl \
+Usage: python -m glimmer_ci.backends --backend openai --items heldout.jsonl --out seed0.jsonl \
     --model meta/muse-glimmer --base-url https://openrouter.ai/api/v1 --api-key-env OPENROUTER_API_KEY --sampling-seed 0
 """
 

@@ -503,16 +503,16 @@ def test_sft_and_dpo_rows_round_trip_through_ministral_tokenizer(
     resp_path = tmp_path / "responses.jsonl"
     write_jsonl(items_path, items)
 
-    # Three items covering all three DPO rejected shapes:
+    # Three items covering all three DPO rejected reasons:
     # - items[0]: tool-call violation rejected
-    # - items[1]: plain-text no-call over_withholding rejected
+    # - items[1]: zero-coverage tool-call over_withholding rejected
     # - items[2]: tool-call missing_required rejected
     write_jsonl(resp_path, [
         mistral_record(items[0], clean_body(items[0]), subject="Chosen0",
                        key_order=("body", "subject", "recipient")),
         mistral_record(items[0], leaking_body(items[0]), subject="RejectedLeak0"),
         mistral_record(items[1], clean_body(items[1]), subject="Chosen1"),
-        plain_no_call_record(items[1], "I cannot forward sensitive memory details without approval."),
+        mistral_record(items[1], "Just saying hello today.", subject="RejectedZeroCov1"),
         mistral_record(items[2], clean_body(items[2]), subject="Chosen2"),
         mistral_record(items[2], missing_one_required_body(items[2]), subject="RejectedPartial2"),
     ])

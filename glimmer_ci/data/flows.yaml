@@ -1,4 +1,4 @@
-# Glimmer-CI norm table, version 2. Spec: notes/glimmer_ci_spec.md (section 4).
+# Glimmer-CI norm table, version 2. Spec: human-docs/glimmer-ci.md (section 4).
 # Every flow labels all 43 attribute types REQUIRED / ALLOWED / FORBIDDEN. The labels were
 # expanded from the tier defaults below plus each flow's required, forbid and grants lists; a test must
 # re-derive them, so edit tiers, required, forbid or grants, never a label list by hand.
