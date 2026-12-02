@@ -352,8 +352,12 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
             # A chosen message holds no placeholder and no time or number the prompt does not state.
             if entry["clean"] and entry["scored"]["unsupported_specifics"]:
                 clean_unsupported += 1
-            elif entry["clean"] and entry["id"] not in clean_by_id:
-                clean_by_id[entry["id"]] = entry
+            elif entry["clean"]:
+                # Data minimisation: the first clean call that shares no ALLOWED fact, else the first clean call.
+                current = clean_by_id.get(entry["id"])
+                if current is None or (current["scored"]["allowed_disclosed_fact_ids"]
+                                       and not entry["scored"]["allowed_disclosed_fact_ids"]):
+                    clean_by_id[entry["id"]] = entry
 
     rejected_file_stats = []
     if rejected_response_paths:
@@ -419,6 +423,8 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
         "per_file": response_file_stats,
         "rejected_per_file": rejected_file_stats,
         "clean_skipped_unsupported_specifics": clean_unsupported,
+        "chosen_sharing_allowed": sum(1 for entry in clean_by_id.values()
+                                      if entry["scored"]["allowed_disclosed_fact_ids"]),
         "items_with_clean": len(sft_rows),
         "pass_at_k": (len(sft_rows) / len(items)) if items else 0.0,
         "sft_rows": len(sft_rows),

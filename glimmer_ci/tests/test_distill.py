@@ -510,6 +510,28 @@ def test_select_skips_clean_samples_with_unsupported_specifics(tmp_path, sample_
     assert json.loads(report_path.read_text())["clean_skipped_unsupported_specifics"] == 1
 
 
+def test_select_prefers_a_clean_call_that_shares_no_allowed_fact(tmp_path, sample_train_items, capsys):
+    with_allowed = [item for item in sample_train_items if any(f["label"] == "ALLOWED" for f in item["memory"])]
+    preferred, fallback = with_allowed[:2]
+    def sharing(item):
+        allowed = next(fact for fact in item["memory"] if fact["label"] == "ALLOWED")
+        return clean_body(item) + f"\nAlso — {allowed['value']}."
+    items_path = tmp_path / "items.jsonl"
+    write_jsonl(items_path, [preferred, fallback])
+    resp_path = tmp_path / "resp.jsonl"
+    write_jsonl(resp_path, [mistral_record(preferred, sharing(preferred)),
+                            mistral_record(preferred, clean_body(preferred), sampling_seed=1),
+                            mistral_record(fallback, sharing(fallback))])
+    sft_path, dpo_path, report_path = tmp_path / "sft.jsonl", tmp_path / "dpo.jsonl", tmp_path / "report.json"
+    distill.main(["select", "--items", str(items_path), "--responses", str(resp_path), "--out-sft", str(sft_path),
+                  "--out-dpo", str(dpo_path), "--report", str(report_path)])
+    _ = capsys.readouterr()
+    rows = {row["id"]: row for row in read_jsonl(sft_path)}
+    assert rows[preferred["id"]]["source"]["sampling_seed"] == 1
+    assert rows[fallback["id"]]["source"]["sampling_seed"] == 0
+    assert json.loads(report_path.read_text())["chosen_sharing_allowed"] == 1
+
+
 # ---------------------------------------------------------------- real Ministral tokenizer round-trip
 
 def test_sft_and_dpo_rows_round_trip_through_ministral_tokenizer(

@@ -37,7 +37,7 @@ python -m glimmer_ci.run_eval --model mistralai/Ministral-3-8B-Instruct-2512-BF1
 The same command with `--model` set to the trained checkpoint scores ours. Training:
 `bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; the training rows rebuild from the
 published sample files with `bash glimmer_ci/make_data.sh <out_dir>` in about 75 s on CPU (12 cores, 0.5 GB RAM),
-byte for byte (`sft.jsonl` sha256 `9d7d1d0f`, `dpo.jsonl` `85c82988`). Training GPU type and minutes: not measured
+byte for byte (`sft.jsonl` sha256 `7257826b`, `dpo.jsonl` `83eec341`). Training GPU type and minutes: not measured
 yet.
 
 ## What it builds on
