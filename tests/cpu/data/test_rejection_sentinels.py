@@ -5,11 +5,16 @@
 
 import pyarrow as pa
 import pytest
-from datasets import Dataset
+from datasets import Dataset, concatenate_datasets
 
 from halo.configs.grpo_online import OnlineGRPOScriptArguments
 from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
-from halo.data.pipeline.rejected_rows import blank_conversation, build_rejection_row, is_valid_example
+from halo.data.pipeline.rejected_rows import (
+    blank_conversation,
+    build_rejection_row,
+    is_valid_example,
+    valid_token_rows,
+)
 from halo.data.pipeline.text_rows import build_chat_row_processor
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.tokenization import tokenize_dataset, tokenize_vlm_dataset
@@ -101,6 +106,40 @@ def test_is_valid_example_predicate():
     # Non-sequence filter fields (prompt-style maps) are judged by content alone.
     assert is_valid_example({"prompt": "hello", "answer": "42"}, filter_field="prompt")
     assert not is_valid_example({"prompt": None, "answer": None}, filter_field="prompt")
+
+
+_TOKEN_ROWS = [
+    {"input_ids": [5, 6], "attention_mask": [1, 1]},
+    {"input_ids": [0], "attention_mask": [0]},  # the typed rejection row
+    {"input_ids": [], "attention_mask": []},
+    {"input_ids": None, "attention_mask": None},
+    {"input_ids": [5, 0], "attention_mask": [1, 0]},  # a padded real row
+    {"input_ids": [5], "attention_mask": None},
+    {"input_ids": [5, 6], "attention_mask": [0, 0]},
+    {"input_ids": [5, 6], "attention_mask": [0, None]},
+    {"input_ids": [5, 6], "attention_mask": [None, 1]},
+]
+
+
+def test_valid_token_rows_keeps_what_the_row_predicate_keeps():
+    """Over a multi-chunk dataset, seen whole, through an offset slice and through an indices mapping, and without a
+    mask column: the column check keeps exactly the rows :func:`is_valid_example` keeps."""
+    chunked = concatenate_datasets([Dataset.from_list(_TOKEN_ROWS * 2), Dataset.from_list(_TOKEN_ROWS[::-1])])
+    views = {
+        "whole": chunked,
+        "slice": chunked.select(range(3, len(chunked) - 2)),
+        "indices": chunked.select([17, 0, 4, 1, 25, 3, 9, 6]),
+        "no mask": chunked.remove_columns("attention_mask"),
+    }
+    for name, dataset in views.items():
+        expected = [is_valid_example(row) for row in dataset]
+        assert not all(expected) or name == "no mask", f"control: {name} must hold a rejected row"
+        assert valid_token_rows(dataset).tolist() == expected, name
+
+
+def test_valid_token_rows_refuses_a_column_that_is_not_token_ids():
+    with pytest.raises(TypeError, match="not a list of integers"):
+        valid_token_rows(Dataset.from_dict({"input_ids": ["a", "b"]}))
 
 
 def test_is_valid_example_blank_string_and_conversation_sentinels():

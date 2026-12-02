@@ -3,6 +3,9 @@
 import logging
 from typing import Any
 
+import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
 from datasets import Dataset, DatasetDict
 
 from halo.runtime.ranks import is_local_main_process
@@ -61,6 +64,32 @@ def is_valid_example(row: dict[str, Any], filter_field: str = "input_ids") -> bo
         return False
     mask = row.get("attention_mask")
     return mask is None or any(mask)
+
+
+def _has_nonzero_or_is_null(mask: pa.Array) -> np.ndarray:
+    """Per row of a list array: null, or holding a non-zero value."""
+    nonzero = pc.fill_null(pc.not_equal(pc.list_flatten(mask), 0), False).to_numpy(zero_copy_only=False)
+    rows = pc.list_parent_indices(mask).to_numpy()
+    return mask.is_null().to_numpy(zero_copy_only=False) | (np.bincount(rows[nonzero], minlength=len(mask)) > 0)
+
+
+def _valid_rows_of_table(table: pa.Table) -> np.ndarray:
+    ids = table.column("input_ids")
+    if not (pa.types.is_list(ids.type) or pa.types.is_large_list(ids.type)) or not pa.types.is_integer(
+        ids.type.value_type
+    ):
+        raise TypeError(f"input_ids is {ids.type}, not a list of integers: check the rows with is_valid_example")
+    keep = pc.fill_null(pc.greater(pc.list_value_length(ids), 0), False).to_numpy()
+    if "attention_mask" in table.column_names:
+        keep &= np.concatenate([_has_nonzero_or_is_null(chunk) for chunk in table.column("attention_mask").chunks])
+    return keep
+
+
+def valid_token_rows(dataset: Dataset) -> np.ndarray:
+    """:func:`is_valid_example` of every row of a tokenized ``dataset``, read off its Arrow columns: a filter map
+    would decode every row's ids and mask to Python lists. A non-integer-list ``input_ids`` raises."""
+    kept = [_valid_rows_of_table(table) for table in dataset.with_format("arrow").iter(batch_size=10_000)]
+    return np.concatenate(kept) if kept else np.zeros(0, dtype=bool)
 
 
 def dataset_total_size(dataset: Dataset | DatasetDict) -> int:
