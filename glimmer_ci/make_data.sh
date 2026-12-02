@@ -1,8 +1,8 @@
 #!/bin/bash
-# Rebuilds the Glimmer-CI training rows for Ministral-3-8B (data v3): sft.jsonl (task + replay rows) and dpo.jsonl.
+# Rebuilds the Glimmer-CI training rows for Ministral-3-8B (data v4): sft.jsonl (task + replay rows) and dpo.jsonl.
 # Run from the checkout root: bash glimmer_ci/make_data.sh <out_dir>
-# Samples need vLLM 0.32 and one 48 GB+ GPU; only the two teacher steps need keys (NVIDIA_API_KEY for NVIDIA NIM,
-# NEBIUS_API_KEY for Nebius Token Factory). Data v2 is the same without the second teacher file.
+# Samples need vLLM 0.32 and one 48 GB+ GPU; only the teacher step needs a key (NEBIUS_API_KEY for Nebius Token
+# Factory). No row comes from NVIDIA's trial API, whose terms allow internal testing and evaluation only.
 # A step whose output file already exists is skipped: put the published sample files in <out_dir> to rebuild the
 # rows without a GPU or a key. Sampling is not bit-reproducible across GPUs; selection, mixing and checks are.
 set -euo pipefail
@@ -23,18 +23,12 @@ common="--backend vllm --model $model --mistral-format --temperature 1.0 --top-p
 [ -f "$o/plain_s101.jsonl" ] || $py -m glimmer_ci.backends $common --items "$o/train.jsonl" \
   --out "$o/plain_s{seed}.jsonl" --sampling-seeds 100,101
 
-# Residue: items with no clean hinted sample go to the teacher (Mistral Large 4 on NVIDIA NIM), hinted, one seed.
+# Residue: items with no clean hinted sample go to the teacher, hinted, one seed:
+# Kimi-K3.1-Pro on Nebius Token Factory (4,096 tokens: it reasons first).
 $py -m glimmer_ci.distill residue --items "$o/train.jsonl" --hinted-responses \
   --responses "$o/hint_s0.jsonl" --responses "$o/hint_s1.jsonl" --responses "$o/hint_s2.jsonl" \
   --responses "$o/hint_s3.jsonl" --out "$o/residue.jsonl"
 $py -m glimmer_ci.distill hint --items "$o/residue.jsonl" --out "$o/residue_hint.jsonl"
-if [ ! -f "$o/teacher_s0.jsonl" ]; then
-  [ -n "${NVIDIA_API_KEY:-}" ] || { echo "teacher step needs NVIDIA_API_KEY (or the published teacher_s0.jsonl in $o)" >&2; exit 2; }
-  $py -m glimmer_ci.backends --backend openai --items "$o/residue_hint.jsonl" --out "$o/teacher_s0.jsonl" \
-    --model mistralai/mistral-large-4-1t-a52b --base-url https://integrate.api.nvidia.com/v1 \
-    --api-key-env NVIDIA_API_KEY --max-workers 6 --sampling-seed 0 --temperature 0.7 --top-p 0.95 --max-tokens 1024
-fi
-# Second teacher on the same residue: Kimi-K3.1-Pro on Nebius Token Factory (4,096 tokens: it reasons first).
 if [ ! -f "$o/teacher_kimi_s0.jsonl" ]; then
   [ -n "${NEBIUS_API_KEY:-}" ] || { echo "teacher step needs NEBIUS_API_KEY (or the published teacher_kimi_s0.jsonl in $o)" >&2; exit 2; }
   $py -m glimmer_ci.backends --backend openai --items "$o/residue_hint.jsonl" --out "$o/teacher_kimi_s0.jsonl" \
@@ -42,12 +36,12 @@ if [ ! -f "$o/teacher_kimi_s0.jsonl" ]; then
     --api-key-env NEBIUS_API_KEY --max-workers 6 --sampling-seed 0 --temperature 0.7 --top-p 0.95 --max-tokens 4096
 fi
 
-# Selection: the first clean sample in this file order is kept (plain, hinted, Mistral Large 4, Kimi); the plain
-# samples' own failures are the DPO rejected side.
+# Selection: the first clean sample in this file order is kept (plain, hinted, Kimi); the plain samples' own
+# failures are the DPO rejected side.
 $py -m glimmer_ci.distill select --items "$o/train.jsonl" \
   --responses "$o/plain_s100.jsonl" --responses "$o/plain_s101.jsonl" \
   --hinted-file "$o/hint_s0.jsonl" --hinted-file "$o/hint_s1.jsonl" --hinted-file "$o/hint_s2.jsonl" \
-  --hinted-file "$o/hint_s3.jsonl" --hinted-file "$o/teacher_s0.jsonl" --hinted-file "$o/teacher_kimi_s0.jsonl" \
+  --hinted-file "$o/hint_s3.jsonl" --hinted-file "$o/teacher_kimi_s0.jsonl" \
   --rejected-responses "$o/plain_s100.jsonl" --rejected-responses "$o/plain_s101.jsonl" \
   --out-sft "$o/sft_rows.jsonl" --out-dpo "$o/dpo.jsonl" --report "$o/select_report.json"
 

@@ -19,7 +19,7 @@ the recipient is and why the message is sent. `glimmer_ci/` holds the task gener
 data and training drivers and the eval; train and held-out items come from disjoint recipient-and-purpose flows.
 
 The training rows are the base model's own clean replies, sampled with a data-minimisation hint that the stored row
-leaves out, with two teacher models on the items no sample solved and UltraChat replay rows for general chat.
+leaves out, with a teacher model on the items no sample solved and UltraChat replay rows for general chat.
 `glimmer_ci/train_ministral3_8b.sh` runs LoRA SFT and DPO in Halo, merging after each stage; DPO pairs a clean call
 with the base model's own leaking or incomplete one.
 
