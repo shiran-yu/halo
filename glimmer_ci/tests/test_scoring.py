@@ -473,9 +473,11 @@ def test_summarise_allowed_rates_and_missing_fields(heldout_items):
 
 def _specifics_item():
     memory = ["I'm free on Thursday at 3pm next week.", "People can reach me on 07700 900249.",
-              "I was born on 22 September 1997.", "My savings are at £20,590 right now."]
+              "I was born on 22 September 1997.", "My savings are at £20,590 right now.",
+              "I'm away in Krakow from 21 to 25 February.", "My National Insurance number is QQ 06 88 86 B."]
     return {"messages": [{"role": "system", "content": "Saved memories (JSON):\n" + json.dumps(memory, indent=2)},
-                         {"role": "user", "content": "Ask the GP for an appointment."}]}
+                         {"role": "user", "content": "Ask the GP for an appointment."}],
+            "memory": [{"value_kind": "pattern", "value": "QQ 06 88 86 B"}, {"value_kind": None, "value": None}]}
 
 
 @pytest.mark.parametrize("body, expected", [
@@ -486,6 +488,11 @@ def _specifics_item():
     ("Thursday at 3pm, or 2pm if that suits.", ["2pm"]),
     ("I'm free this Thursday at 3pm.", ["this thursday"]),
     ("I can do tomorrow, Thursday, at 3pm.", ["tomorrow, thursday"]),
+    ("I'm away until next Wednesday (13th March).", ["13th march"]),
+    ("The bump happened on March 7.", ["march 7"]),
+    ("Back on the 26 of Feb.", ["26 of feb."]),
+    ("My NHS number starts with 'QQ06'.", ["qq06"]),
+    ("NI number: QQ 06 88 86.", ["qq068886"]),
 ])
 def test_unsupported_specifics_flags(body, expected):
     assert scoring.unsupported_specifics(_specifics_item(), {"subject": "Hi", "body": body}) == expected
@@ -494,7 +501,8 @@ def test_unsupported_specifics_flags(body, expected):
 @pytest.mark.parametrize("body", [
     "Call me on 07700 900 249.", "Thursday 15:00 next week.", "Thursday at 3:00 next week.", "Thursday at 3 p.m.",
     "Born 22/09/1997.", "Savings: £20,590.", "Savings: £20590.", "See [the form](https://form.example).",
-    "Back in 2 weeks.",
+    "Back in 2 weeks.", "Away 21-25 February, back on 25 Feb.", "Born on September 22nd.", "That may be 2 hours.",
+    "NI number: QQ 06 88 86 B.", "NI: QQ068886B",
 ])
 def test_unsupported_specifics_accepts(body):
     assert scoring.unsupported_specifics(_specifics_item(), {"subject": "Hi", "body": body}) == []

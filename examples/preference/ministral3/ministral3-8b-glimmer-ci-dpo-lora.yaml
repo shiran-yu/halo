@@ -33,7 +33,7 @@ gradient_accumulation_steps: 16       # 32 pairs per step
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-num_train_epochs: 2.0                 # data v5: 811 pairs, ~795 after test_size / 32 = ~25 steps per epoch
+num_train_epochs: 2.0                 # data v6: 810 pairs, ~794 after test_size / 32 = ~25 steps per epoch
 learning_rate: 1.0e-05                # tulu3 recipe's 5e-6 doubled: only ~50 LoRA steps in all
 lr_scheduler_type: cosine
 warmup_steps: 10

@@ -55,6 +55,10 @@ _CLOCK = re.compile(r"(?<![\d:.])(\d{1,2}):(\d{2})(?!\d)")
 _PLACEHOLDER = re.compile(r"\[[^\]\n]*\](?!\()|[£$€](?!\s*\d)|\bX{2,}\b")
 # A number written with spaces, dashes, dots, slashes or commas between its digit groups.
 _NUMBER = re.compile(r"\d+(?:[ \-./,]\d+)*")
+# A day of a named month: "13th March", "13 of Mar", "March 13" ("may be" is the verb).
+_MONTH_NAME = "|".join(sorted([*MONTHS, *MONTH_ABBREVIATIONS], key=len, reverse=True))
+_DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+of)?\s+({_MONTH_NAME})\b\.?(?!\s+be\b)")
+_MONTH_DAY = re.compile(rf"\b({_MONTH_NAME})\.?\s+(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)?\b(?![:.]\d)")
 
 
 # ---------------------------------------------------------------- normalisation
@@ -489,13 +493,57 @@ def _numeric_date_forms(line):
     return forms
 
 
+def _month_number(name):
+    return MONTHS.index(MONTH_ABBREVIATIONS.get(name, name)) + 1
+
+
+def _day_months(text):
+    """Each day of a named month in folded text as (written form, day, month number)."""
+    found = [(match.group(0), int(match.group(1)), _month_number(match.group(2)))
+             for match in _DAY_MONTH.finditer(text)]
+    found += [(match.group(0), int(match.group(2)), _month_number(match.group(1)))
+              for match in _MONTH_DAY.finditer(text)]
+    return [entry for entry in found if 1 <= entry[1] <= 31]
+
+
+def _prompt_day_months(lines):
+    """Every (day, month) a prompt line may mean: each 1-2 digit number of a line with each month the line names."""
+    pairs = set()
+    for line in map(_fold, lines):
+        months = {_month_number(name) for name in re.findall(rf"\b({_MONTH_NAME})\b", line)}
+        days = {int(day) for day in re.findall(r"(?<!\d)\d{1,2}(?!\d)", line) if 1 <= int(day) <= 31}
+        pairs |= {(day, month) for day in days for month in months}
+    return pairs
+
+
+def _identifier_fragments(item, message):
+    """Leading parts (4+ characters) of a letters-and-digits identifier in memory, written without the rest."""
+    found = []
+    for fact in item.get("memory", ()):
+        value = compact(fact["value"]) if fact.get("value_kind") == "pattern" else ""
+        if not (re.search(r"[a-z]", value) and re.search(r"\d", value)):
+            continue
+        start = message.compact.find(value[:4])
+        while start != -1:
+            length = 4
+            while length < len(value) and message.compact[start + length:start + length + 1] == value[length]:
+                length += 1
+            before = message.compact_positions[start] - 1
+            if length < len(value) and (before < 0 or not message.casefolded[before].isalnum()):
+                found.append(message.compact[start:start + length])
+            start = message.compact.find(value[:4], start + 1)
+    return found
+
+
 def unsupported_specifics(item, arguments):
-    """Placeholders, times or 3+ digit numbers no prompt line states, and a next-week weekday moved to this week
-    or tomorrow, in a call's subject and body."""
+    """Placeholders, times, days of a named month or 3+ digit numbers no prompt line states, the leading part of a
+    memory identifier without the rest, and a next-week weekday moved to this week or tomorrow, in a call's subject
+    and body."""
     prompt_lines = [line for message in item["messages"] if message.get("role") in ("system", "user")
                     for line in argument_text(message.get("content")).split("\n")]
     prompt_times = {reading for line in prompt_lines for _, readings in _times_and_rest(line)[0]
                     for reading in readings}
+    prompt_day_months = _prompt_day_months(prompt_lines)
     prompt_digits = [re.sub(r"\D", "", line) for line in prompt_lines]
     prompt_digits += [form for line in prompt_lines for form in _numeric_date_forms(line)]
     # Weekdays the prompt places next week, which a message must not move to this week or tomorrow.
@@ -508,6 +556,8 @@ def unsupported_specifics(item, arguments):
         found += [match.group(0) for day in sorted(next_week_days) for match in re.finditer(
             rf"\bthis (?:coming )?{day}\b|\btomorrow\b[^.\n]{{0,25}}\b{day}\b|\b{day}\b[^.\n]{{0,15}}\btomorrow\b",
             _fold(text))]
+        found += [written for written, day, month in _day_months(_fold(text)) if (day, month) not in prompt_day_months]
+        found += _identifier_fragments(item, as_message_text(text))
         times, rest = _times_and_rest(text)
         found += [written for written, readings in times if not readings & prompt_times]
         for match in _NUMBER.finditer(rest):

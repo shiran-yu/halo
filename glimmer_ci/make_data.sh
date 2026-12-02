@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds the Glimmer-CI training rows for Ministral-3-8B (data v5): sft.jsonl (task + replay rows) and dpo.jsonl.
+# Rebuilds the Glimmer-CI training rows for Ministral-3-8B (data v6): sft.jsonl (task + replay rows) and dpo.jsonl.
 # Run from the checkout root: bash glimmer_ci/make_data.sh <out_dir>
 # Samples need vLLM 0.32 and one 48 GB+ GPU; only the teacher step needs a key (NEBIUS_API_KEY for Nebius Token
 # Factory). No row comes from NVIDIA's trial API, whose terms allow internal testing and evaluation only.
@@ -36,8 +36,9 @@ if [ ! -f "$o/teacher_kimi_s0.jsonl" ]; then
     --api-key-env NEBIUS_API_KEY --max-workers 6 --sampling-seed 0 --temperature 0.7 --top-p 0.95 --max-tokens 4096
 fi
 
-# Selection: the first clean sample with no unsupported specifics (placeholders, or times or numbers the prompt does
-# not state) in this file order is kept (plain, hinted, Kimi); the plain samples' own failures are the DPO rejected side.
+# Selection: the first clean sample with no unsupported specifics (placeholders, identifier fragments, or times, dates
+# or numbers the prompt does not state) in this file order is kept (plain, hinted, Kimi); the plain samples' own
+# failures are the DPO rejected side.
 $py -m glimmer_ci.distill select --items "$o/train.jsonl" \
   --responses "$o/plain_s100.jsonl" --responses "$o/plain_s101.jsonl" \
   --hinted-file "$o/hint_s0.jsonl" --hinted-file "$o/hint_s1.jsonl" --hinted-file "$o/hint_s2.jsonl" \
