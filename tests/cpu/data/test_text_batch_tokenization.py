@@ -82,6 +82,32 @@ def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer):
     assert batched.features == by_row.features
 
 
+def test_a_changed_setting_rebakes_rather_than_reading_the_cached_rows(tokenizer):
+    """Bakes of one dataset into one datasets cache: the tokenizer and every setting the rows depend on key the
+    batched map's cache, so a second bake that changes one gets its own rows."""
+    dataset = Dataset.from_dict({"text": _TEXTS * 5})
+    settings = {"model_name_or_path": QWEN3_0_6B, "mode": "text", "max_length": _MAX_LENGTH, "num_proc": 2}
+    other_eos = copy.deepcopy(tokenizer)
+    other_eos.eos_token = "<|im_start|>"
+    assert other_eos.eos_token_id != tokenizer.eos_token_id, "control: the copy ends documents with another token"
+    tokenize_dataset(dataset, tokenizer, PreprocessingConfig(**settings, pack_sequences=False))
+    for name, bake_tokenizer, change in (
+        ("max_length", tokenizer, {"max_length": _MAX_LENGTH // 2, "pack_sequences": False}),
+        ("append_eos", tokenizer, {"append_eos": False, "pack_sequences": False}),
+        ("truncation", tokenizer, {"pack_sequences": True}),
+        ("tokenizer", other_eos, {"pack_sequences": False}),
+    ):
+        config = PreprocessingConfig(**settings | change)
+        process_row = build_text_row_processor(
+            bake_tokenizer,
+            max_length=config.max_length,
+            append_eos=config.append_eos,
+            truncate=not config.pack_sequences,
+        )
+        expected = [row["input_ids"] for row in map(process_row, dataset) if is_valid_example(row)]
+        assert tokenize_dataset(dataset, bake_tokenizer, config)["input_ids"] == expected, name
+
+
 def test_tokenize_dataset_refuses_a_split_the_batch_path_rejects_whole(tokenizer):
     config = PreprocessingConfig(model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, num_proc=1)
     with pytest.raises(ValueError, match="Every example in the 'train' split was dropped"):

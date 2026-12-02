@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 import pyarrow as pa
+from tokenizers import Tokenizer
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -185,6 +186,31 @@ def build_text_row_processor(
     return process_row
 
 
+def _encode_text_rows(
+    backend: Tokenizer, eos_id: int | None, cap: int | None, texts: list
+) -> tuple[pa.ListArray, np.ndarray]:
+    """Token ids and mask values of ``texts``; an empty or non-text row is the rejection row ``[0]`` with mask ``[0]``."""
+    is_text = np.fromiter((isinstance(text, str) and bool(text) for text in texts), bool, len(texts))
+    encodings = backend.encode_batch_fast(
+        [text for text, kept in zip(texts, is_text, strict=True) if kept], add_special_tokens=False
+    )
+    encoded = iter(encodings)
+    rows: list[list[int]] = []
+    for kept in is_text:
+        if kept:
+            ids = next(encoded).ids
+            if cap is not None:
+                del ids[cap:]
+            if eos_id is not None:
+                ids.append(eos_id)
+            rows.append(ids)
+        else:
+            rows.append([0])
+    ids_array = pa.array(rows, type=pa.list_(pa.int32()))
+    lengths = np.diff(ids_array.offsets.to_numpy())
+    return ids_array, np.repeat(is_text.astype(np.int8), lengths)
+
+
 def build_text_batch_processor(
     tokenizer: PreTrainedTokenizer,
     max_length: int,
@@ -196,34 +222,13 @@ def build_text_batch_processor(
     """Batched :func:`build_text_row_processor`: the same rows as Arrow columns, encoded by the Rust tokenizer on
     ``num_threads`` threads, which release the GIL, without the character offsets the wrapper's call computes. The
     caller checks that the Rust tokenizer returns the ids the wrapper's call would."""
-    backend = tokenizer.backend_tokenizer
     eos_id = tokenizer.eos_token_id if append_eos else None
     cap = (max_length - (eos_id is not None)) if truncate else None
 
-    def encode(texts: list) -> tuple[pa.ListArray, np.ndarray]:
-        """Token ids and mask values; an empty or non-text row is the rejection row ``[0]`` with mask ``[0]``."""
-        is_text = np.fromiter((isinstance(text, str) and bool(text) for text in texts), bool, len(texts))
-        encodings = backend.encode_batch_fast(
-            [text for text, kept in zip(texts, is_text, strict=True) if kept], add_special_tokens=False
-        )
-        encoded = iter(encodings)
-        rows: list[list[int]] = []
-        for kept in is_text:
-            if kept:
-                ids = next(encoded).ids
-                if cap is not None:
-                    del ids[cap:]
-                if eos_id is not None:
-                    ids.append(eos_id)
-                rows.append(ids)
-            else:
-                rows.append([0])
-        ids_array = pa.array(rows, type=pa.list_(pa.int32()))
-        lengths = np.diff(ids_array.offsets.to_numpy())
-        return ids_array, np.repeat(is_text.astype(np.int8), lengths)
-
     def process_batch(batch: dict[str, list]) -> pa.Table:
         texts = batch[text_field]
+        # Bound here, not in a nested function: a map's cache key reads this closure, and a nested function by source.
+        encode = functools.partial(_encode_text_rows, tokenizer.backend_tokenizer, eos_id, cap)
         # Four chunks a thread, so one long document does not hold the others idle.
         size = max(1, -(-len(texts) // (4 * num_threads)))
         with ThreadPoolExecutor(num_threads) as pool:
