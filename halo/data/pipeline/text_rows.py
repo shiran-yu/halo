@@ -1,9 +1,13 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import itertools
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+import numpy as np
+import pyarrow as pa
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -180,3 +184,52 @@ def build_text_row_processor(
         return {"input_ids": ids, "attention_mask": [1] * len(ids)}
 
     return process_row
+
+
+def build_text_batch_processor(
+    tokenizer: PreTrainedTokenizer,
+    max_length: int,
+    text_field: str = "text",
+    append_eos: bool = True,
+    truncate: bool = True,
+    num_threads: int = 1,
+) -> Callable[[dict[str, list]], pa.Table]:
+    """Batched :func:`build_text_row_processor`: the same rows as Arrow columns, encoded by the Rust tokenizer on
+    ``num_threads`` threads, which release the GIL, without the character offsets the wrapper's call computes. The
+    caller checks that the Rust tokenizer returns the ids the wrapper's call would."""
+    backend = tokenizer.backend_tokenizer
+    eos_id = tokenizer.eos_token_id if append_eos else None
+    cap = (max_length - (eos_id is not None)) if truncate else None
+
+    def encode(texts: list) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Row lengths, ids and mask values; an empty or non-text row is the rejection row ``[0]`` with mask ``[0]``."""
+        is_text = np.fromiter((isinstance(text, str) and bool(text) for text in texts), bool, len(texts))
+        encodings = backend.encode_batch_fast(
+            [text for text, kept in zip(texts, is_text, strict=True) if kept], add_special_tokens=False
+        )
+        rows = [encoding.ids if cap is None else encoding.ids[:cap] for encoding in encodings]
+        lengths = np.zeros(len(texts), np.int64)
+        lengths[is_text] = [len(row) for row in rows]
+        values = np.fromiter(itertools.chain.from_iterable(rows), np.int32, int(lengths.sum()))
+        # One id after each row's last: EOS on a text row, the 0 of a rejection row.
+        closed = np.ones(len(texts), bool) if eos_id is not None else ~is_text
+        values = np.insert(values, np.cumsum(lengths)[closed], np.where(is_text, eos_id or 0, 0)[closed])
+        lengths += closed
+        return lengths, values, np.repeat(is_text.astype(np.int8), lengths)
+
+    def process_batch(batch: dict[str, list]) -> pa.Table:
+        texts = batch[text_field]
+        # Four chunks a thread, so one long document does not hold the others idle.
+        size = max(1, -(-len(texts) // (4 * num_threads)))
+        with ThreadPoolExecutor(num_threads) as pool:
+            parts = list(pool.map(encode, [texts[start : start + size] for start in range(0, len(texts), size)]))
+        lengths, ids, mask = (np.concatenate(column) for column in zip(*parts or [encode([])], strict=True))
+        offsets = np.concatenate(([0], np.cumsum(lengths))).astype(np.int32)
+        return pa.table(
+            {
+                "input_ids": pa.ListArray.from_arrays(offsets, ids),
+                "attention_mask": pa.ListArray.from_arrays(offsets, mask),
+            }
+        )
+
+    return process_batch

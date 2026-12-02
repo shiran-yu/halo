@@ -25,7 +25,12 @@ from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_med
 from halo.data.pipeline.coordinated_map import coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.map_cache_key import carry_cache_key
 from halo.data.pipeline.rejected_rows import report_rejected_rows, valid_token_rows
-from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
+from halo.data.pipeline.text_rows import (
+    build_chat_row_processor,
+    build_text_batch_processor,
+    build_text_row_processor,
+    text_render_kwargs,
+)
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
@@ -38,7 +43,11 @@ from halo.data.vlm_render import (
 )
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
-from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
+from halo.model_loading.tokenizer_backend import (
+    GigatokenTokenizerProxy,
+    install_processor_backend,
+    resolve_tokenizer_backend,
+)
 from halo.model_loading.tokenizer_setup import (
     record_special_token_id,
     reject_unrendered_reasoning_effort,
@@ -61,6 +70,9 @@ _VLM_ROW_DATA_ERRORS = (
 
 # Rows the fully-masked-labels refusal probes at each end of a baked split.
 _LABEL_PROBE_ROWS = 64
+
+# Text rows a batched tokenize map hands the encoder threads at once.
+_TEXT_BATCH_ROWS = 16_384
 
 
 def _completion_only_labels(
@@ -151,6 +163,21 @@ def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
         )
 
 
+def _batch_encoding_refusal(tokenizer: PreTrainedTokenizer) -> str | None:
+    """Why the Rust tokenizer cannot encode the text bake directly, else None. The wrapper's call it stands in for
+    lifts backend truncation and padding and sets ``encode_special_tokens`` from ``split_special_tokens`` first."""
+    if isinstance(tokenizer, GigatokenTokenizerProxy):
+        return "tokenizer_backend gigatoken encodes through its own proxy"
+    backend = getattr(tokenizer, "backend_tokenizer", None)
+    if backend is None:
+        return f"{type(tokenizer).__name__} has no Rust tokenizer"
+    if backend.truncation is not None or backend.padding is not None:
+        return "its Rust tokenizer truncates or pads"
+    if backend.encode_special_tokens != getattr(tokenizer, "split_special_tokens", False):
+        return "its Rust tokenizer's encode_special_tokens differs from split_special_tokens"
+    return None
+
+
 def _row_processor(
     config: PreprocessingConfig, tokenizer: PreTrainedTokenizer, eos_token_ids: frozenset[int] | None
 ) -> Callable:
@@ -230,13 +257,30 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
+    refusal = _batch_encoding_refusal(tokenizer) if config.mode == "text" else "chat rows render one by one"
+    if refusal is None:
+        # One process: its threads encode with one tokenizer, where every map worker would rebuild its own copy.
+        processor = build_text_batch_processor(
+            tokenizer,
+            max_length=config.max_length,
+            text_field=config.text_field,
+            append_eos=config.append_eos,
+            truncate=not config.pack_sequences,
+            num_threads=resolve_map_num_proc(config.num_proc),
+        )
+        map_kwargs = {"num_proc": 1, "batched": True, "batch_size": _TEXT_BATCH_ROWS}
+    else:
+        if config.mode == "text":
+            logger.info(f"Tokenizing {split_name} row by row: {refusal}")
+        processor = _row_processor(config, tokenizer, eos_token_ids)
+        map_kwargs = {"num_proc": resolve_map_num_proc(config.num_proc)}
     tokenized = coordinated_map(
         dataset,
-        _row_processor(config, tokenizer, eos_token_ids),
+        processor,
         desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
+        **map_kwargs,
     )
     tokenized = _drop_rejected_rows(
         tokenized,
