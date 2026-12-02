@@ -36,15 +36,16 @@ title: "Text bakes tokenize on threaded Rust batch encoding into Arrow columns, 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: "Four changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
   baked rows bit-identical. 1) A text-mode bake on the hf tokenizer backend tokenizes in one process:
-  build_text_batch_processor (halo/data/pipeline/text_rows.py) hands 16,384-row batches to the Rust tokenizer's
-  encode_batch_fast on as many threads as the map would start workers, skips the character offsets the Python wrapper
-  computes, and builds input_ids and attention_mask as Arrow list columns. Before, every map worker unpickled its own
+  build_text_batch_processor (halo/data/pipeline/text_rows.py) splits 16,384-row batches across as many threads as the
+  map would start workers, each encoding its share with the Rust tokenizer's encode_batch_fast, which skips the
+  character offsets the Python wrapper computes, and builds input_ids and attention_mask as Arrow list columns. The
+  processor binds the tokenizer and its settings in the closure the map's cache key reads. Before, every map worker unpickled its own
   tokenizer copy and encoded one row at a time through the wrapper. A Rust tokenizer that truncates, pads or splits
   special tokens differently from its wrapper, the gigatoken backend, and chat and VLM rows keep the per-row map
   (halo/data/preprocessed/tokenization.py). 2) The rows the tokenize map rejects are found from the input_ids and
   attention_mask Arrow columns (valid_token_rows, halo/data/pipeline/rejected_rows.py) instead of a filter map that
-  decodes every row to Python lists. 3) A coordinated Dataset map passes its cache name as new_fingerprint, so datasets
-  no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). 4) The bfd packer
+  decodes every row to Python lists. 3) A coordinated Dataset map or filter passes its cache name as new_fingerprint, so
+  datasets no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). 4) The bfd packer
   (halo/data/pipeline/best_fit_packing.py) computes TRL's bins with a bisect over the open bins' free spaces and
   gathers each column once, instead of TRL's segment tree and per-step Arrow copies; a table it does not handle
   directly goes to TRL's _pack_bfd. CPU tests check the batch rows, the kept rows and the packed rows against the code
@@ -180,18 +181,23 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts:          # paths with logs, traces or profiles
 - "competition/results/mistral-small-4-tokenization-cpu16/result.json"
 - "competition/results/mistral-small-4-tokenization-cpu16/compare.log"
+- "competition/results/mistral-small-4-data-processing-cpu16/result.json"
+- "competition/results/mistral-small-4-data-processing-cpu16/compare.log"
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - {name: "Claude Code", model: "claude-opus-5-5"}
 - {name: "Antigravity CLI", model: "gemini-4-carbon"}
 notes: "Measured with compare.py run on Modal. The function asked for an H100 and the container's nvidia-smi listed an
   H100 80GB HBM3 (compare.log), so run.hardware is H100; the row itself uses CPUs only, 16 pinned CPUs of the host's 34.
-  run.minutes is null: one measure from an empty scratch root and HF cache was not timed."
+  run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result was measured at
+  5c38ad71; the later commit 4fa6075c moves the tokenizer and settings into the closure the map's cache key reads and
+  leaves the per-row work as it was."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. The encoder threads share one process, so the gain depends on how much of the encode
   the Rust tokenizer runs with the GIL released; building the rows between encode calls stays on one core. The bfd
-  packer runs only in a packed bake, which this row does not time. On this model the whole packed bake gained nothing
-  measurable: the data-processing row (mistral-small-4-data-processing-cpu16) put the same head within noise, gain 1.000.
+  packer runs only in a packed bake, which this row does not time. On this model the whole packed bake showed no
+  gain the kit could separate from noise: the data-processing row (mistral-small-4-data-processing-cpu16, a Modal H200
+  host, its result.json and log in artifacts) measured medians of 4,092.0 and 4,376.2 rows/s and scored gain 1.000.
   Peak memory of a bake was not measured. Training steps are untouched: the change is in dataset preparation only."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
