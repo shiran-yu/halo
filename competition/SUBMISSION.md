@@ -5,30 +5,38 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: ft-mistral
+- Model: mistralai/Ministral-3-8B-Instruct-2512-BF16
+- Best-use tracks: none yet
+- Team lead: @shiran-yu
+- Branch of the public fork that holds the final code: ft-mistral
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Ministral 3 8B learns contextual integrity for an assistant with saved memories: asked to send one message, it must
+put in every fact the message's purpose needs and leave out what the recipient should not see, which depends on who
+the recipient is and why the message is sent. `glimmer_ci/` holds the task generator, a deterministic scorer, the
+data and training drivers and the eval; train and held-out items come from disjoint recipient-and-purpose flows.
+
+The training rows are the base model's own clean replies, sampled with a data-minimisation hint that the stored row
+leaves out, with two teacher models on the items no sample solved and UltraChat replay rows for general chat.
+`glimmer_ci/train_ministral3_8b.sh` runs LoRA SFT and DPO in Halo, merging after each stage; DPO pairs a clean call
+with the base model's own leaking or incomplete one.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Not measured yet: the base model and the trained model are to be scored in one job on a supported GPU, 600 held-out
+items x 3 sampling seeds, with `glimmer_ci.run_eval`.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python -m glimmer_ci.run_eval --model mistralai/Ministral-3-8B-Instruct-2512-BF16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+The same command with `--model` set to the trained checkpoint scores ours. Training:
+`bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; the training rows rebuild from the
+published sample files with `bash glimmer_ci/make_data.sh <out_dir>`. GPU type and minutes: not measured yet.
 
 ## What it builds on
 
@@ -36,7 +44,9 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The scorer matches normalised strings, compact identifiers and listed aliases, so it can miss a freely paraphrased
+leak; an LLM judge, used for evaluation only, audits that. Each item is one turn with synthetic memories under one
+UK-based norm table: multi-turn clarification and memory retrieval are not tested.
 
 ## Acknowledgment
 
