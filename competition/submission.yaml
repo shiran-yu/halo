@@ -36,15 +36,16 @@ title: "Text bakes tokenize on threaded Rust batch encoding into Arrow columns, 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: "Four changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
   baked rows bit-identical. 1) A text-mode bake on the hf tokenizer backend tokenizes in one process:
-  build_text_batch_processor (halo/data/pipeline/text_rows.py) hands 16,384-row batches to the Rust tokenizer's
-  encode_batch_fast on as many threads as the map would start workers, skips the character offsets the Python wrapper
-  computes, and builds input_ids and attention_mask as Arrow list columns. Before, every map worker unpickled its own
+  build_text_batch_processor (halo/data/pipeline/text_rows.py) splits 16,384-row batches across as many threads as the
+  map would start workers, each encoding its share with the Rust tokenizer's encode_batch_fast, which skips the
+  character offsets the Python wrapper computes, and builds input_ids and attention_mask as Arrow list columns. The
+  processor binds the tokenizer and its settings in the closure the map's cache key reads. Before, every map worker unpickled its own
   tokenizer copy and encoded one row at a time through the wrapper. A Rust tokenizer that truncates, pads or splits
   special tokens differently from its wrapper, the gigatoken backend, and chat and VLM rows keep the per-row map
   (halo/data/preprocessed/tokenization.py). 2) The rows the tokenize map rejects are found from the input_ids and
   attention_mask Arrow columns (valid_token_rows, halo/data/pipeline/rejected_rows.py) instead of a filter map that
-  decodes every row to Python lists. 3) A coordinated Dataset map passes its cache name as new_fingerprint, so datasets
-  no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). 4) The bfd packer
+  decodes every row to Python lists. 3) A coordinated Dataset map or filter passes its cache name as new_fingerprint, so
+  datasets no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). 4) The bfd packer
   (halo/data/pipeline/best_fit_packing.py) computes TRL's bins with a bisect over the open bins' free spaces and
   gathers each column once, instead of TRL's segment tree and per-step Arrow copies; a table it does not handle
   directly goes to TRL's _pack_bfd. CPU tests check the batch rows, the kept rows and the packed rows against the code
@@ -185,9 +186,9 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - {name: "Antigravity CLI", model: "gemini-4-carbon"}
 notes: "Measured with compare.py run on Modal. The function asked for an H100 and the container's nvidia-smi listed an
   H200 (compare.log), so run.hardware is H200; the row itself uses CPUs only, 16 pinned CPUs of the host's 34.
-  run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The same head measured 1.260 on
-  the data-processing row of this model (inkling2-small-data-processing-cpu16). Inkling-2-Mini shares this tokenizer
-  (the row's notes in rows.yaml)."
+  run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result was measured at
+  5c38ad71; the later commit 4fa6075c moves the tokenizer and settings into the closure the map's cache key reads and
+  leaves the per-row work as it was. Inkling-2-Mini shares this tokenizer (the row's notes in rows.yaml)."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. The encoder threads share one process, so the gain depends on how much of the encode
