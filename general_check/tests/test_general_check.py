@@ -107,7 +107,12 @@ def test_build_cli_uses_lazy_datasets_and_writes_deterministic_jsonl(tmp_path, m
         ],
     }
 
-    def fake_load_dataset(name, config=None, *, split):
+    revisions = {"google/IFEval": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+                 "openai/gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+                 "TIGER-Lab/MMLU-Pro": "b189ec765aa7ed75c8acfea42df31fdae71f97be"}
+
+    def fake_load_dataset(name, config=None, *, split, revision):
+        assert revision == revisions[name], name
         return fake_data[(name, config, split)]
 
     monkeypatch.setitem(sys.modules, "datasets", types.SimpleNamespace(load_dataset=fake_load_dataset))
@@ -467,7 +472,8 @@ def test_build_bfcl_files_sampling_order_roles_and_missing_dir_skip(tmp_path, mo
     monkeypatch.setitem(
         sys.modules,
         "datasets",
-        types.SimpleNamespace(load_dataset=lambda name, config=None, *, split: fake_data[(name, config, split)]),
+        types.SimpleNamespace(
+            load_dataset=lambda name, config=None, *, split, revision: fake_data[(name, config, split)]),
     )
 
     bfcl_dir = tmp_path / "bfcl"

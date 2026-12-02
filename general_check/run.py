@@ -28,6 +28,11 @@ GSM8K = "gsm8k"
 MMLU_PRO = "mmlu_pro"
 BFCL = "bfcl"
 TASKS = (IFEVAL, GSM8K, MMLU_PRO, BFCL)
+# Hub revisions the items are built from; BFCL files come from gorilla-llm/Berkeley-Function-Calling-Leaderboard
+# at 61fc0608cfd831fcfbbaa676ebdfef0ed963eeda.
+IFEVAL_REVISION = "966cd89545d6b6acfd7638bc708b98261ca58e84"
+GSM8K_REVISION = "740312add88f781978c0658806c59bc2815b9866"
+MMLU_PRO_REVISION = "b189ec765aa7ed75c8acfea42df31fdae71f97be"
 
 BFCL_SUBSET_FILES = (
     ("simple", "BFCL_v3_simple.json", True),
@@ -286,9 +291,10 @@ def build_from_hub(out_path, gsm8k_limit=300, mmlu_pro_per_category=20, seed=0,
     """Load public datasets with `datasets` (lazy import) plus local BFCL files and write items.jsonl."""
     from datasets import load_dataset
 
-    ifeval_rows = load_dataset("google/IFEval", split="train")
-    gsm8k_rows = load_dataset("openai/gsm8k", "main", split="test") if gsm8k_limit else []
-    mmlu_rows = load_dataset("TIGER-Lab/MMLU-Pro", split="test") if mmlu_pro_per_category else []
+    ifeval_rows = load_dataset("google/IFEval", split="train", revision=IFEVAL_REVISION)
+    gsm8k_rows = load_dataset("openai/gsm8k", "main", split="test", revision=GSM8K_REVISION) if gsm8k_limit else []
+    mmlu_rows = (load_dataset("TIGER-Lab/MMLU-Pro", split="test", revision=MMLU_PRO_REVISION)
+                 if mmlu_pro_per_category else [])
     bfcl_items = load_bfcl_items(bfcl_dir=bfcl_dir, per_subset=bfcl_per_subset, seed=seed)
     items = build_items(ifeval_rows, gsm8k_rows, mmlu_rows, gsm8k_limit=gsm8k_limit,
                         mmlu_pro_per_category=mmlu_pro_per_category, seed=seed, bfcl_items=bfcl_items)
