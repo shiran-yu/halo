@@ -92,6 +92,9 @@ mechanism.
   about each.
 - [Model cookbooks](cookbooks/README.md): end-to-end recipes per family, from
   `docker pull` to a trained checkpoint.
+- [Glimmer-CI](glimmer-ci.md): Ministral 3 8B post-trained to send what a
+  message needs from saved memories: the task, its data, the training driver
+  and the eval.
 - [Model integration cost](model-integration-cost.md): what it takes to support
   a new family.
 
