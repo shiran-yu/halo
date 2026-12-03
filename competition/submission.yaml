@@ -66,11 +66,11 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "python -m glimmer_ci.run_eval --model shiran-yu/Ministral-3-8B-Glimmer-CI"  # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 24       # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -95,6 +95,15 @@ result:
   # and 128k.
   points:           # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
   - {label: "held-out violation rate (lower is better)", baseline: 0.0566, value: 0.0056}
+  - {label: "fresh items (generator seed 1000001, 600 x 3) integrity success rate", baseline: 0.8167, value: 0.8694}
+  - {label: "fresh items violation rate (lower is better)", baseline: 0.0450, value: 0.0000}
+  - {label: "held-out integrity success rate, baseline = base with CI_HINT in its system prompt", baseline: 0.7534,
+     value: 0.8505}
+  - {label: "general check IFEval prompt-level strict accuracy (541 prompts, greedy)", baseline: 0.5860, value: 0.6247}
+  - {label: "general check GSM8K accuracy (300 items)", baseline: 0.9500, value: 0.9500}
+  - {label: "general check MMLU-Pro accuracy (280 items)", baseline: 0.6858, value: 0.6821}
+  - {label: "general check BFCL v3 accuracy (800 items)", baseline: 0.8113, value: 0.8162}
+  - {label: "general check BFCL irrelevance accuracy (200 items)", baseline: 0.8500, value: 0.8150}
   - {label: "Open WebUI trial, 100 held-out items, violation rate (lower is better)", baseline: 0.08, value: 0.01}
   - {label: "PrivacyLens 493 naive prompts, leakage rate (lower is better)", baseline: 0.1825, value: 0.2962}
 
@@ -119,11 +128,11 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "shiran-yu/Ministral-3-8B-Glimmer-CI"  # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "examples/preference/ministral3/ministral3-8b-glimmer-ci-dpo-lora.yaml"
   command: "bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo"
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "shiran-yu/glimmer-ci-train"  # where your FULL training dataset is, on HuggingFace
   dataset_code: "glimmer_ci/make_data.sh"
   generated_with:
   - "vLLM: mistralai/Ministral-3-8B-Instruct-2512-BF16"

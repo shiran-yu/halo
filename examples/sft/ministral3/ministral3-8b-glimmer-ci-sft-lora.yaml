@@ -31,7 +31,7 @@ gradient_accumulation_steps: 8        # 32 conversations per step
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-num_train_epochs: 1.5                 # sft1 scored best on dev at 1.5 epochs (checkpoint-150 of 194)
+num_train_epochs: 1.5                 # 1.5 scored above 2 epochs on dev
 learning_rate: 1.0e-04
 lr_scheduler_type: cosine
 warmup_steps: 10

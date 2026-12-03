@@ -27,16 +27,20 @@ with the base model's own leaking or incomplete one.
 
 Base model and trained model scored in one job on 1x H200, 600 held-out items x 3 sampling seeds, with
 `glimmer_ci.run_eval`: integrity success 0.7778 to 0.8505 (paired 95% CI +0.045 to +0.101), violation rate 0.0566 to
-0.0056. Also reported, not headline: an Open WebUI trial on 100 held-out items (violation 0.08 to 0.01) and
-PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
+0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
+0.0000. Base told in its system prompt to share only what is needed reaches 0.7534, below plain base. The general
+check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
+significant at 200 items). Also reported, not headline: an Open WebUI trial on 100 held-out items (violation 0.08 to
+0.01) and PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
 
 ## How to reproduce
 
 ```bash
-python -m glimmer_ci.run_eval --model mistralai/Ministral-3-8B-Instruct-2512-BF16
+python -m glimmer_ci.run_eval --model shiran-yu/Ministral-3-8B-Glimmer-CI
 ```
 
-The same command with `--model` set to the trained checkpoint scores ours. Training:
+The same command with `--model mistralai/Ministral-3-8B-Instruct-2512-BF16` scores base; a single-model run took 24
+minutes on 1x H200, container start and model download included. Training:
 `bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; the training rows rebuild from the
 published sample files, copied into `<out_dir>`, with `bash glimmer_ci/make_data.sh <out_dir>` in about 75 s on CPU (12 cores, 0.5 GB RAM),
 byte for byte (`sft.jsonl` sha256 `21709794`, `dpo.jsonl` `a902f6e5`). Training on 1x H200: SFT 1342 s, DPO 807 s
