@@ -24,9 +24,8 @@ Python wrapper.
 The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
 `halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
 `Dataset` map or filter takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash
-it. A packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
-bisect over free spaces and gathers each column once. Every baked row stays bit-identical: the row's digest check
-passed, and CPU tests compare the new rows with those of the code they replace.
+it. Every baked row stays bit-identical: the row's digest check passed, and CPU tests compare the new rows with those
+of the code they replace.
 
 ## Result
 
@@ -34,15 +33,15 @@ Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-1
 tokenizer. The row runs on 16 pinned CPUs (the base as 16 map workers, the change as 16 encoder threads in one process) of a Hugging Face Jobs H200 container and does no GPU work.
 Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
 
-- whole sample: 4,337,428.3 without, 6,796,706.2 with the change, gain 1.5670 (+56.70%).
+- whole sample: 4,166,566.0 without, 5,988,277.2 with the change, gain 1.4372 (+43.72%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
-this branch adds only `competition/` files on top of it.
+Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e7e4414b;
+outside `competition/` this branch's files are identical to it.
 
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
-gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096; inkling2-small dp 1.4958, tok 1.0 (within noise);
-mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b dp 1.3844, tok 1.4526; muse-spark-open dp 1.4275, tok 1.2681;
-nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382, tok 1.4469. Every row's `result.json` and
+gemma4-26b-a4b dp 1.7097, tok 1.9492; gpt-oss-20b dp 1.4544; inkling2-small dp 1.5618, tok 1.5268;
+mistral-small-4 dp 1.3234, tok 1.3157; muse-glimmer-30b dp 1.3880, tok 1.9366; muse-spark-open dp 1.3878, tok 1.4043;
+nemotron-3.5-lightning dp 1.3637, tok 1.3631; qwen3-4b dp 1.4668, tok 1.9294. Every row's `result.json` and
 `compare.log` is in `competition/results/`.
 
 ## How to reproduce
@@ -52,21 +51,19 @@ python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 28.7 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 32.8 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
 
-Nothing outside Halo and its pinned dependencies. TRL's `_pack_bfd` stays the fallback of the new packer and the
-reference its tests compare against.
+Nothing outside Halo and its pinned dependencies.
 
 ## Limits
 
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
 as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
-runs with the GIL released. The `bfd` packer runs only in a packed bake, which this row does not time. Peak memory of
-a bake was not measured. Training steps are untouched.
+runs with the GIL released. Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
