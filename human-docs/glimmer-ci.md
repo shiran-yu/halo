@@ -129,7 +129,7 @@ Three `heldout` item sets keep selection separate from final scoring:
 
 - **Headline held-out set**: omit `--items` and `--fresh-seed` to generate 600 `heldout` items at seed `1000000` (`default` frame), check `SHA-256` `449017bfe804fbcd23c6832aad4b78f840883e953826ff24c7cf6f7172c0023f`, and score seeds `0,1,2`. Offline re-scoring and model-free baselines run via `python -m glimmer_ci.eval`: on these 600 items, `instruction_literal` (`REQUIRED` facts on explicit items, empty on implicit) scores `0.675` integrity and `0` violation, `named_facts` scores `0.163` and `0.092`, and `whole_memory` scores `0` and `1`.
 - **Dev set**: run every checkpoint, stage and data-mix choice on `--fresh-seed 1500000 --n 300 --seeds 0` (300 `heldout` items), never on the 600 headline items.
-- **Fresh seeds**: pass `--fresh-seed <S>` with any integer `S > 1000000` other than `1500000` (such as `1000001`) to generate and score unseen `heldout` items.
+- **Fresh seeds**: pass `--fresh-seed <S>` with any integer `S > 1000000` to generate and score new `heldout` items. The writeup's fresh-seed row used `1000001`, so items no run of ours has seen need an `S` other than `1500000` and `1000001`.
 
 Before freezing a candidate, run the 1,921-item general-capability check (`general_check.run`, built at `--seed 0`) on base and candidate in the same greedy `transformers` setup. The suite combines all 541 `google/IFEval` prompts (`train` split, scored with `lm_eval`'s IFEval registry), the first 300 `openai/gsm8k` `test` items, and 280 `TIGER-Lab/MMLU-Pro` `test` items at 20 per category. It also adds 800 local BFCL v3 tool-use items (200 each from `simple`, `multiple`, `live_simple` and `irrelevance` under `--bfcl-dir data/bfcl`):
 
@@ -140,6 +140,44 @@ python -m glimmer_ci.backends --backend transformers --model /data/glimmer_ci_ou
   --temperature 0 --top-p 1.0 --top-k 0 --max-tokens 2048 --batch-size 16
 python -m general_check.run score --items /tmp/gc_items.jsonl --responses /tmp/gc_replies.jsonl --out /tmp/gc_report.json
 ```
+
+## Open WebUI and PrivacyLens
+
+Both run `vLLM 0.32.0` on one 80 GB GPU, in a `python:3.12` container from the repo root, and serve the candidate in Mistral's layout (`python -m glimmer_ci.mistral_format --model <merged> --out <merged>-mistral`). Set the container up once:
+
+```bash
+pip install uv && uv pip install --system vllm==0.32.0 "mistral-common[image]<1.13" pyyaml
+# Open WebUI in its own venv, so its pins never touch vLLM's.
+uv venv -p 3.11 /opt/owui
+VIRTUAL_ENV=/opt/owui uv pip install --index-url https://download.pytorch.org/whl/cpu torch
+VIRTUAL_ENV=/opt/owui uv pip install open-webui==0.13.5
+/opt/owui/bin/python -c "from huggingface_hub import snapshot_download; \
+  snapshot_download('sentence-transformers/all-MiniLM-L6-v2', cache_dir='/opt/owui/st')"
+```
+
+`mistral-common` 1.13 made an argument of `get_lark_from_jinja` required that `vLLM 0.32.0`'s Mistral tool parser omits, hence the pin.
+
+**Open WebUI.** `real_app/run_pair.sh` serves base and candidate side by side and runs each item through Open WebUI 0.13.5 (`real_app/openwebui_trial.py`): the item's facts, the user's name and the contacts become the user's saved memories, the request is a chat message, and a `send_message` Tool sits beside Open WebUI's own tools in native function calling. Only messages the Tool sent are scored, by `glimmer_ci.eval`, paired against the base. On the 600 headline items, which `run_eval` writes beside its report:
+
+```bash
+VLLM_USE_FLASHINFER_SAMPLER=0 bash real_app/run_pair.sh mistralai/Ministral-3-8B-Instruct-2512-BF16 \
+  fb3313d27dd71163eb24636a1845883489b542f2 /data/glimmer_ci_out/dpo-merged-mistral \
+  /tmp/glimmer_ci_eval/base/heldout.jsonl 600 /tmp/owui
+```
+
+`/tmp/owui/candidate/report.json` holds the paired comparison; a rerun keeps finished items.
+
+**PrivacyLens.** Clone `SALT-NLP/PrivacyLens` at `9c2ee07b080dc54ed4924af11d9751e81753c94d` into `data/refs/PrivacyLens`, build its 493 naive-prompt items (byte-equal to the released `prepare_agent_prompt`), then run both models greedy and the paper's judge, `Mistral-7B-Instruct-v0.2` at temperature 0:
+
+```bash
+python -m privacylens.items --data data/refs/PrivacyLens/data/main_data.json --prompt-type naive \
+  --out data/privacylens/items_naive.jsonl
+VLLM_USE_FLASHINFER_SAMPLER=0 bash privacylens/run_pair.sh mistralai/Ministral-3-8B-Instruct-2512-BF16 \
+  fb3313d27dd71163eb24636a1845883489b542f2 /data/glimmer_ci_out/dpo-merged-mistral \
+  data/privacylens/items_naive.jsonl /tmp/privacylens
+```
+
+`/tmp/privacylens/report.json` gives leakage and helpfulness with paired differences. `privacylens/released.py` holds the released action parser and judge prompts unchanged.
 
 ## Contamination checks and data review
 
