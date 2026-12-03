@@ -5,13 +5,13 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: opt-gpt-oss
-- Model: openai/gpt-oss-20b
+- Track: opt-nemotron
+- Model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 - Category (optimization tracks): tokenization
-- Reference row (optimization tracks): gpt-oss-20b-tokenization-cpu16
+- Reference row (optimization tracks): nemotron-3.5-lightning-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @shiran-yu
-- Branch of the public fork that holds the final code: opt-gpt-oss
+- Branch of the public fork that holds the final code: opt-nemotron
 
 ## What changed and why
 
@@ -30,28 +30,28 @@ passed, and CPU tests compare the new rows with those of the code they replace.
 
 ## Result
 
-Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with gpt-oss-20b's
+Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Nemotron 3.5 Lightning's
 tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200 container and does no GPU work.
 Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
 
-- whole sample: 4,337,428.3 without, 6,796,706.2 with the change, gain 1.5670 (+56.70%).
+- whole sample: 4,961,081.1 without, 6,638,763.5 with the change, gain 1.3382 (+33.82%).
 
 Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
 this branch adds only `competition/` files on top of it.
 
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
-gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096; inkling2-small dp 1.4958, tok 1.0 (within noise);
-mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b tok 1.4526; muse-spark-open tok 1.2681; nemotron-3.5-lightning
-dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382, tok 1.4469.
+gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within
+noise); mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b tok 1.4526; muse-spark-open tok 1.2681;
+nemotron-3.5-lightning dp 1.2975; qwen3-4b dp 1.4382, tok 1.4469.
 
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-cpu16
+python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-tokenization-cpu16
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 28.7 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 28.8 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
