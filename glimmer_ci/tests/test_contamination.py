@@ -20,6 +20,15 @@ def test_copied_train_text_is_found(heldout_items, train_items):
     assert report["rows_with_exact_text_match"] == 1 and report["rows_with_shared_13gram"] == 1
 
 
+def test_a_short_memory_line_shared_with_train_is_counted(heldout_items, train_items):
+    planted = copy.deepcopy(heldout_items[0])
+    planted["memory"][0]["text"] = "  " + train_items[0]["memory"][0]["text"].upper() + "."
+    lines = contamination.item_lines(train_items)
+    assert contamination.line_overlap(lines, heldout_items)["memory_lines_in_train"] == 0
+    assert contamination.line_overlap(lines, [planted])["memory_lines_in_train"] == 1
+    assert contamination.line_overlap(lines, [train_items[0]])["requests_in_train"] == 1
+
+
 def test_distill_sft_and_dpo_rows_mask_frame_and_detect_planted_texts(heldout_items, train_items):
     # Frame sentences alone (shared between train and heldout) must never report overlap.
     train_item = train_items[0]

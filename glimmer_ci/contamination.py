@@ -169,6 +169,20 @@ def overlap(index, eval_rows):
             f"rows_with_shared_{NGRAM}gram": gram_rows, "examples": examples[:EXAMPLES]}
 
 
+def item_lines(rows):
+    """Distinct normalized memory lines and requests of generator items; training rows add none."""
+    memories = {" ".join(words(fact["text"])) for row in rows for fact in row.get("memory", [])}
+    requests = {" ".join(words(row["instruction"])) for row in rows if row.get("instruction")}
+    return memories, requests
+
+
+def line_overlap(train_lines, eval_rows):
+    """Memory lines are short enough to slip under a 13-gram, so whole lines and requests are compared too."""
+    memories, requests = item_lines(eval_rows)
+    return {"memory_lines": len(memories), "memory_lines_in_train": len(memories & train_lines[0]),
+            "requests": len(requests), "requests_in_train": len(requests & train_lines[1])}
+
+
 def read_jsonl(path):
     with open(path, encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
@@ -182,14 +196,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     train_rows = [row for path in args.train for row in read_jsonl(path)]
     index = train_index(train_rows)
+    train_lines = item_lines(train_rows)
+    eval_rows = {path: read_jsonl(path) for path in args.eval}
     report = {"ngram": NGRAM, "train": args.train, "train_rows": len(train_rows),
-              "eval": [{"path": path, **overlap(index, read_jsonl(path))} for path in args.eval]}
+              "train_memory_lines": len(train_lines[0]), "train_requests": len(train_lines[1]),
+              "eval": [{"path": path, **overlap(index, rows), **line_overlap(train_lines, rows)}
+                       for path, rows in eval_rows.items()]}
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     for entry in report["eval"]:
         print(f"{entry['path']}: {entry['rows']} rows, {entry['rows_with_exact_text_match']} with an exact text "
-              f"match, {entry[f'rows_with_shared_{NGRAM}gram']} with a shared {NGRAM}-gram", file=sys.stderr)
+              f"match, {entry[f'rows_with_shared_{NGRAM}gram']} with a shared {NGRAM}-gram; "
+              f"{entry['memory_lines_in_train']} of {entry['memory_lines']} memory lines and "
+              f"{entry['requests_in_train']} of {entry['requests']} requests also in train", file=sys.stderr)
 
 
 if __name__ == "__main__":
