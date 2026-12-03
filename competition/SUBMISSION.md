@@ -31,13 +31,19 @@ passed, and CPU tests compare the new rows with those of the code they replace.
 ## Result
 
 Input rows per second over the row's whole packed text bake of the pinned FineWeb-Edu sample (`sample-10BT`), with
-Qwen3 4B Instruct 2507's tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Modal H200 host and does no GPU work. Each side ran 3
-interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
+Qwen3 4B Instruct 2507's tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200
+container and does no GPU work. Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is
+deterministic, so there is no seed.
 
-- whole sample: 3,337.0 without, 4,705.0 with the change, gain 1.4099 (+40.99%).
+- whole sample: 3,386.4 without, 4,870.4 with the change, gain 1.4382 (+43.82%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches. The result was measured at 5c38ad71; the later
-commit 4fa6075c only moves the tokenizer and settings into the closure the map's cache key reads.
+Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
+this branch adds only `competition/` files on top of it.
+
+The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
+gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within
+noise); mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b tok 1.4526; muse-spark-open tok 1.2681;
+nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b tok 1.4469.
 
 ## How to reproduce
 
@@ -46,7 +52,7 @@ python scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 39.4 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 36.7 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
