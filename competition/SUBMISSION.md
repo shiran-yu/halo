@@ -7,8 +7,8 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: opt-inkling
 - Model: thinkingmachines/Inkling-2-Small
-- Category (optimization tracks): tokenization
-- Reference row (optimization tracks): inkling2-small-tokenization-cpu16
+- Category (optimization tracks): data-processing
+- Reference row (optimization tracks): inkling2-small-data-processing-cpu16
 - Best-use tracks: none
 - Team lead: @shiran-yu
 - Branch of the public fork that holds the final code: opt-inkling
@@ -24,30 +24,35 @@ Python wrapper.
 The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
 `halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
 `Dataset` map or filter takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash
-it. A
-packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
+it. A packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
 bisect over free spaces and gathers each column once. Every baked row stays bit-identical: the row's digest check
 passed, and CPU tests compare the new rows with those of the code they replace.
 
 ## Result
 
-Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Inkling 2 Small's
-tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Modal H200 host and does no GPU work. Each side ran 3
-interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
+Input rows per second over the row's whole packed text bake of the pinned FineWeb-Edu sample (`sample-10BT`), with
+Inkling 2 Small's tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200 container and
+does no GPU work. Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so
+there is no seed.
 
-- whole sample: 3,833,669.3 without, 5,725,104.3 with the change, gain 1.4934 (+49.34%).
+- whole sample: 3,373.1 without, 5,045.4 with the change, gain 1.4958 (+49.58%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches. The result was measured at 5c38ad71; the later
-commit 4fa6075c only moves the tokenizer and settings into the closure the map's cache key reads.
+Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
+this branch adds only `competition/` files on top of it.
+
+The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
+gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small tok 1.0 (within noise);
+mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b tok 1.4526; muse-spark-open tok 1.2681; nemotron-3.5-lightning
+dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382, tok 1.4469.
 
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure inkling2-small-tokenization-cpu16
+python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 38.8 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 36.6 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
@@ -60,8 +65,8 @@ reference its tests compare against.
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
 as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
-runs with the GIL released. The `bfd` packer runs only in a packed bake, which this row does not time. Peak memory of
-a bake was not measured. Training steps are untouched.
+runs with the GIL released. The `bfd` packer's gain shows only in a packed bake such as this row's. Peak memory of a
+bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
