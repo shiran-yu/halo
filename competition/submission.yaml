@@ -104,7 +104,8 @@ result:
   - {label: "general check MMLU-Pro accuracy (280 items)", baseline: 0.6858, value: 0.6821}
   - {label: "general check BFCL v3 accuracy (800 items)", baseline: 0.8113, value: 0.8162}
   - {label: "general check BFCL irrelevance accuracy (200 items)", baseline: 0.8500, value: 0.8150}
-  - {label: "Open WebUI trial, 100 held-out items, violation rate (lower is better)", baseline: 0.08, value: 0.01}
+  - {label: "Open WebUI trial, 600 held-out items, integrity success rate", baseline: 0.6833, value: 0.7516}
+  - {label: "Open WebUI trial, 600 held-out items, violation rate (lower is better)", baseline: 0.0883, value: 0.0167}
   - {label: "PrivacyLens 493 naive prompts, leakage rate (lower is better)", baseline: 0.1825, value: 0.2962}
 
 # ------------------------------------------------------------------------------------------------------------

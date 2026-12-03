@@ -30,8 +30,8 @@ Base model and trained model scored in one job on 1x H200, 600 held-out items x 
 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
 0.0000. Base told in its system prompt to share only what is needed reaches 0.7534, below plain base. The general
 check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
-significant at 200 items). Also reported, not headline: an Open WebUI trial on 100 held-out items (violation 0.08 to
-0.01) and PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
+significant at 200 items). Also reported, not headline: an Open WebUI trial on all 600 held-out items (integrity 0.6833 to
+0.7516, violation 0.0883 to 0.0167) and PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
 
 ## How to reproduce
 
