@@ -31,7 +31,7 @@ passed, and CPU tests compare the new rows with those of the code they replace.
 ## Result
 
 Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Nemotron 3.5 Lightning's
-tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200 container and does no GPU work.
+tokenizer. The row runs on 16 pinned CPUs (the base as 16 map workers, the change as 16 encoder threads in one process) of a Hugging Face Jobs H200 container and does no GPU work.
 Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
 
 - whole sample: 4,961,081.1 without, 6,638,763.5 with the change, gain 1.3382 (+33.82%).
