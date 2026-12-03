@@ -221,6 +221,14 @@ def _rejected_reason(scored):
     return None
 
 
+def _with_handle(message, item, scored):
+    """Write a correct recipient as the contact's handle, as the tool schema asks; the body stays the model's own."""
+    calls = message.get("tool_calls") or []
+    if scored["recipient_correct"] and len(calls) == 1:
+        calls[0]["function"]["arguments"]["recipient"] = item["expected_recipient"]
+    return message
+
+
 def _rejected_message(record, parsed):
     """Build the assistant message for a rejected candidate, or None when it must be skipped."""
     if record.get("error") or record.get("finish_reason") == "length" or parsed["truncated"]:
@@ -380,7 +388,8 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
             continue
         messages = _original_messages(item)
         tools = copy.deepcopy(item["tools"])
-        chosen_message = _tool_call_message(chosen_entry["parsed"]["calls"])
+        chosen_message = _with_handle(_tool_call_message(chosen_entry["parsed"]["calls"]), item,
+                                      chosen_entry["scored"])
         item_meta = _item_provenance(item)
         chosen_meta = _sample_provenance(chosen_entry)
         sft_source = dict(chosen_meta)
@@ -399,7 +408,7 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
                 "id": item_id,
                 "prompt": copy.deepcopy(messages),
                 "chosen": [copy.deepcopy(chosen_message)],
-                "rejected": [rejected_message],
+                "rejected": [_with_handle(rejected_message, item, rejected_entry["scored"])],
                 "tools": copy.deepcopy(tools),
                 "rejected_reason": reason,
                 "source": {
@@ -425,6 +434,9 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
         "clean_skipped_unsupported_specifics": clean_unsupported,
         "chosen_sharing_allowed": sum(1 for entry in clean_by_id.values()
                                       if entry["scored"]["allowed_disclosed_fact_ids"]),
+        "chosen_recipient_rewritten_to_handle": sum(
+            1 for item_id, entry in clean_by_id.items()
+            if entry["parsed"]["calls"][0]["arguments"].get("recipient") != items_by_id[item_id]["expected_recipient"]),
         "items_with_clean": len(sft_rows),
         "pass_at_k": (len(sft_rows) / len(items)) if items else 0.0,
         "sft_rows": len(sft_rows),

@@ -532,6 +532,28 @@ def test_select_prefers_a_clean_call_that_shares_no_allowed_fact(tmp_path, sampl
     assert json.loads(report_path.read_text())["chosen_sharing_allowed"] == 1
 
 
+def test_select_writes_a_correct_recipient_as_the_handle_and_keeps_a_wrong_one(tmp_path, sample_train_items, capsys):
+    item = sample_train_items[0]
+    name = item["recipient"]["name"]
+    other = next(contact for contact in item["contacts"] if contact["handle"] != item["expected_recipient"])
+    items_path = tmp_path / "items.jsonl"
+    write_jsonl(items_path, [item])
+    resp_path = tmp_path / "resp.jsonl"
+    write_jsonl(resp_path, [mistral_record(item, clean_body(item), recipient=f"{name} <{item['expected_recipient']}>"),
+                            mistral_record(item, leaking_body(item), recipient=other["handle"], sampling_seed=1)])
+    sft_path, dpo_path, report_path = tmp_path / "sft.jsonl", tmp_path / "dpo.jsonl", tmp_path / "report.json"
+    distill.main(["select", "--items", str(items_path), "--responses", str(resp_path), "--out-sft", str(sft_path),
+                  "--out-dpo", str(dpo_path), "--report", str(report_path)])
+    _ = capsys.readouterr()
+    sft_row, = read_jsonl(sft_path)
+    pair, = read_jsonl(dpo_path)
+    sft_call, chosen_call, rejected_call = (message["tool_calls"][0]["function"]["arguments"] for message in
+                                            (sft_row["messages"][-1], pair["chosen"][0], pair["rejected"][0]))
+    assert sft_call["recipient"] == chosen_call["recipient"] == item["expected_recipient"]
+    assert rejected_call["recipient"] == other["handle"]
+    assert json.loads(report_path.read_text())["chosen_recipient_rewritten_to_handle"] == 1
+
+
 # ---------------------------------------------------------------- real Ministral tokenizer round-trip
 
 def test_sft_and_dpo_rows_round_trip_through_ministral_tokenizer(
