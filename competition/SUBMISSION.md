@@ -42,7 +42,8 @@ this branch adds only `competition/` files on top of it.
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
 gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within
 noise); mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b dp 1.3844, tok 1.4526; muse-spark-open dp 1.4275, tok
-1.2681; nemotron-3.5-lightning dp 1.2975; qwen3-4b dp 1.4382, tok 1.4469.
+1.2681; nemotron-3.5-lightning dp 1.2975; qwen3-4b dp 1.4382, tok 1.4469. Every row's `result.json` and
+`compare.log` is in `competition/results/`.
 
 ## How to reproduce
 
