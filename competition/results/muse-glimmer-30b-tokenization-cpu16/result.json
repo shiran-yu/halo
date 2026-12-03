@@ -1,11 +1,11 @@
 {
- "row": "gpt-oss-20b-tokenization-cpu16",
+ "row": "muse-glimmer-30b-tokenization-cpu16",
  "method": "tokenization",
  "launcher": "preparation",
  "unit": "text-tokens",
  "model": {
-  "id": "openai/gpt-oss-20b",
-  "revision": "6cee5e81ee83917806bbde320786a8fb61efebee"
+  "id": "meta-models/Muse-Glimmer-30B",
+  "revision": "1297fd7dfeac4598948a5d15886968435c81c2b7"
  },
  "cpus_pinned": [
   0,
@@ -368,84 +368,84 @@
    "fit_problems": [],
    "base_fits": true,
    "head_fits": true,
-   "base_rate": 4337428.286382062,
+   "base_rate": 3761533.604275986,
    "base_repeats": [
-    3708434.916358717,
-    4456176.253550762,
-    4337428.286382062
+    3761533.604275986,
+    3739284.321175864,
+    3780823.228470788
    ],
-   "base_launch_seconds": 38.0,
-   "base_cpu_share": 0.7418680797897549,
-   "base_cgroup_cpu_share": 0.7419757873422086,
+   "base_launch_seconds": 44.4,
+   "base_cpu_share": 0.7129922873430455,
+   "base_cgroup_cpu_share": 0.7130295465553859,
    "base_launches": [
     {
-     "tokens_per_second": 3708434.916358717,
-     "tokenize_s": 27.147,
-     "cpu_seconds": 335.934,
-     "launch_seconds": 42.0,
-     "cgroup_cpu_seconds": 335.979,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-1"
+     "tokens_per_second": 3761533.604275986,
+     "tokenize_s": 26.839,
+     "cpu_seconds": 306.176,
+     "launch_seconds": 44.4,
+     "cgroup_cpu_seconds": 306.192,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/base-1"
     },
     {
-     "tokens_per_second": 4456176.253550762,
-     "tokenize_s": 22.592,
-     "cpu_seconds": 262.59,
-     "launch_seconds": 38.0,
-     "cgroup_cpu_seconds": 262.623,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-2"
+     "tokens_per_second": 3739284.321175864,
+     "tokenize_s": 26.998,
+     "cpu_seconds": 308.582,
+     "launch_seconds": 44.4,
+     "cgroup_cpu_seconds": 308.593,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/base-2"
     },
     {
-     "tokens_per_second": 4337428.286382062,
-     "tokenize_s": 23.211,
-     "cpu_seconds": 275.512,
-     "launch_seconds": 37.5,
-     "cgroup_cpu_seconds": 275.552,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-3"
+     "tokens_per_second": 3780823.228470788,
+     "tokenize_s": 26.702,
+     "cpu_seconds": 302.689,
+     "launch_seconds": 43.9,
+     "cgroup_cpu_seconds": 302.699,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/base-3"
     }
    ],
-   "head_rate": 6796706.159670573,
+   "head_rate": 5464168.190944348,
    "head_repeats": [
-    6295503.227606265,
-    6906472.701770168,
-    6796706.159670573
+    5199483.23081638,
+    5464168.190944348,
+    5551483.272977647
    ],
-   "head_launch_seconds": 28.7,
-   "head_cpu_share": 0.5642300162030786,
-   "head_cgroup_cpu_share": 0.564462091547394,
+   "head_launch_seconds": 36.0,
+   "head_cpu_share": 0.574116717074512,
+   "head_cgroup_cpu_share": 0.5741373384657685,
    "head_launches": [
     {
-     "tokens_per_second": 6295503.227606265,
-     "tokenize_s": 15.991,
-     "cpu_seconds": 145.974,
-     "launch_seconds": 31.5,
-     "cgroup_cpu_seconds": 146.039,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-1"
+     "tokens_per_second": 5199483.23081638,
+     "tokenize_s": 19.416,
+     "cpu_seconds": 187.138,
+     "launch_seconds": 36.5,
+     "cgroup_cpu_seconds": 187.145,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/head-1"
     },
     {
-     "tokens_per_second": 6906472.701770168,
-     "tokenize_s": 14.577,
-     "cpu_seconds": 129.848,
-     "launch_seconds": 28.7,
-     "cgroup_cpu_seconds": 129.905,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-2"
+     "tokens_per_second": 5464168.190944348,
+     "tokenize_s": 18.476,
+     "cpu_seconds": 169.034,
+     "launch_seconds": 36.0,
+     "cgroup_cpu_seconds": 169.04,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/head-2"
     },
     {
-     "tokens_per_second": 6796706.159670573,
-     "tokenize_s": 14.812,
-     "cpu_seconds": 133.718,
-     "launch_seconds": 28.4,
-     "cgroup_cpu_seconds": 133.773,
-     "dir": "/tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-3"
+     "tokens_per_second": 5551483.272977647,
+     "tokenize_s": 18.185,
+     "cpu_seconds": 167.045,
+     "launch_seconds": 35.6,
+     "cgroup_cpu_seconds": 167.051,
+     "dir": "/tmp/ref/results/muse-glimmer-30b-tokenization-cpu16/sample/head-3"
     }
    ],
-   "noise_margin": 0.2022390778172089,
+   "noise_margin": 0.043789048711289365,
    "within_noise": false,
-   "speedup": 1.5669898637885824,
+   "speedup": 1.4526437261474585,
    "checks": {
     "inputs": {
      "pass": true,
      "base": {
-      "tokenizer_sha256": "5d166cf76a735006c818d9bbd4e4052ec03011c243969a1b6d6697685bc77b70",
+      "tokenizer_sha256": "7ca7bd18015536698dfdf8bc372502d1d9325071ecd18613b9dae533277d328e",
       "sample_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
       "workers": 16,
       "cpus_pinned": [
@@ -479,25 +479,25 @@
     "cold_launches": {
      "limit": 4.0,
      "base": {
-      "warm_up_s": 24.26,
-      "measured_median_s": 23.211,
-      "ratio": 1.045,
-      "warm_up_launch_s": 38.7
+      "warm_up_s": 27.206,
+      "measured_median_s": 26.839,
+      "ratio": 1.014,
+      "warm_up_launch_s": 44.4
      },
      "head": {
-      "warm_up_s": 15.892,
-      "measured_median_s": 14.812,
-      "ratio": 1.073,
-      "warm_up_launch_s": 30.2
+      "warm_up_s": 18.773,
+      "measured_median_s": 18.476,
+      "ratio": 1.016,
+      "warm_up_launch_s": 36.6
      },
      "problems": [],
      "pass": true
     },
     "whole_launch": {
-     "clock_saved_s": 8.4,
-     "launch_saved_s": 9.3,
-     "needed_s": -3.7,
-     "margin_s": 13.0,
+     "clock_saved_s": 8.36,
+     "launch_saved_s": 8.4,
+     "needed_s": -3.73,
+     "margin_s": 12.13,
      "problems": [],
      "pass": true
     }
@@ -505,14 +505,14 @@
   }
  ],
  "verdict": {
-  "gain": 1.5669898637885824,
+  "gain": 1.4526437261474585,
   "points_measured": 1,
   "points_outside_noise": 1,
   "points_fit_on_head_only": [],
   "failed": [],
   "pass": true
  },
- "wall_seconds": 361.3,
- "launch_seconds": 275.0,
+ "wall_seconds": 370.1,
+ "launch_seconds": 321.8,
  "launches": 8
 }
