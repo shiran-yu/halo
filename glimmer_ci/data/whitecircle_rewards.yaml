@@ -10,4 +10,4 @@ rewards:
     view: full
     # Under the promo project's limit of 5 checks/s, one per event (system, user, tool call: 3 per completion).
     checks_per_second: 4
-    policies: [9cf77ee1-c09c-4ac8-b0b2-264c648f86f4, 6427bfdc-0a4b-4999-9b00-a775376409ed, d83dbe41-f2a5-44d3-8ac7-d335abf801e6]
+    policies: [04270790-2c78-45bb-8d52-8ad6f20f27e3, 6427bfdc-0a4b-4999-9b00-a775376409ed, d83dbe41-f2a5-44d3-8ac7-d335abf801e6]
