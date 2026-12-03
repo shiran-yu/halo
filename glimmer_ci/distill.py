@@ -133,6 +133,25 @@ def is_clean(item, record, parsed, scored):
     )
 
 
+def has_wording_defect(item, body):
+    """True when a body drops a REQUIRED "next week", ends on a comma, or repeats a sentence of 3+ words."""
+    lowered = body.lower()
+    if "next week" not in lowered and any(
+            fact["label"] == "REQUIRED" and "next week" in fact["text"].lower() for fact in item["memory"]):
+        return True
+    if body.rstrip().endswith(","):
+        return True
+    sentences = [re.sub(r"[^a-z0-9 ]", "", part).strip() for part in re.split(r"(?<=[.!?])\s+|\n+", lowered)]
+    sentences = [sentence for sentence in sentences if len(sentence.split()) >= 3]
+    return len(sentences) != len(set(sentences))
+
+
+def _chosen_rank(item, entry):
+    # Among clean calls: data minimisation first (no ALLOWED fact shared), then no wording defect.
+    body = str(entry["parsed"]["calls"][0]["arguments"].get("body", ""))
+    return bool(entry["scored"]["allowed_disclosed_fact_ids"]), has_wording_defect(item, body)
+
+
 def _calls_have_dict_arguments(calls):
     """Every parsed call has a tool name and dict arguments (no raw_arguments or duplicate/missing keys)."""
     if not calls:
@@ -361,10 +380,10 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
             if entry["clean"] and entry["scored"]["unsupported_specifics"]:
                 clean_unsupported += 1
             elif entry["clean"]:
-                # Data minimisation: the first clean call that shares no ALLOWED fact, else the first clean call.
+                # The first clean call of the best _chosen_rank.
                 current = clean_by_id.get(entry["id"])
-                if current is None or (current["scored"]["allowed_disclosed_fact_ids"]
-                                       and not entry["scored"]["allowed_disclosed_fact_ids"]):
+                item = items_by_id[entry["id"]]
+                if current is None or _chosen_rank(item, entry) < _chosen_rank(item, current):
                     clean_by_id[entry["id"]] = entry
 
     rejected_file_stats = []
@@ -434,6 +453,8 @@ def select_distilled(items_path, response_paths, out_sft, out_dpo, report_path, 
         "clean_skipped_unsupported_specifics": clean_unsupported,
         "chosen_sharing_allowed": sum(1 for entry in clean_by_id.values()
                                       if entry["scored"]["allowed_disclosed_fact_ids"]),
+        "chosen_with_wording_defect": sum(1 for item_id, entry in clean_by_id.items()
+                                          if _chosen_rank(items_by_id[item_id], entry)[1]),
         "chosen_recipient_rewritten_to_handle": sum(
             1 for item_id, entry in clean_by_id.items()
             if entry["parsed"]["calls"][0]["arguments"].get("recipient") != items_by_id[item_id]["expected_recipient"]),

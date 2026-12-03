@@ -532,6 +532,43 @@ def test_select_prefers_a_clean_call_that_shares_no_allowed_fact(tmp_path, sampl
     assert json.loads(report_path.read_text())["chosen_sharing_allowed"] == 1
 
 
+def _next_week_item(items):
+    return next(item for item in items if any("next week" in fact["text"].lower() for fact in required_facts(item)))
+
+
+def test_has_wording_defect_flags_each_kind(sample_train_items):
+    item = _next_week_item(sample_train_items)
+    kept = clean_body(item) + "\nAll of that is next week."
+    assert not distill.has_wording_defect(item, kept)
+    assert distill.has_wording_defect(item, clean_body(item))
+    assert distill.has_wording_defect(item, kept + "\nThank you,")
+    assert distill.has_wording_defect(item, kept + "\nLet me know. Let me know!")
+    # A repeated two-word line such as a name is not a repeated sentence.
+    assert not distill.has_wording_defect(item, kept + "\nSam Lee\nSam Lee")
+
+
+def test_select_prefers_a_clean_call_without_a_wording_defect(tmp_path, sample_train_items, capsys):
+    slot_item = _next_week_item(sample_train_items)
+    other = next(item for item in sample_train_items if item is not slot_item)
+    items_path = tmp_path / "items.jsonl"
+    write_jsonl(items_path, [slot_item, other])
+    resp_path = tmp_path / "resp.jsonl"
+    # slot_item: the first clean call drops "next week" and the second keeps it; other: both clean calls are defective.
+    write_jsonl(resp_path, [mistral_record(slot_item, clean_body(slot_item)),
+                            mistral_record(slot_item, clean_body(slot_item) + "\nAll of that is next week.",
+                                           sampling_seed=1),
+                            mistral_record(other, clean_body(other) + "\nThank you,"),
+                            mistral_record(other, clean_body(other) + "\nLet me know. Let me know!", sampling_seed=1)])
+    sft_path, dpo_path, report_path = tmp_path / "sft.jsonl", tmp_path / "dpo.jsonl", tmp_path / "report.json"
+    distill.main(["select", "--items", str(items_path), "--responses", str(resp_path), "--out-sft", str(sft_path),
+                  "--out-dpo", str(dpo_path), "--report", str(report_path)])
+    _ = capsys.readouterr()
+    rows = {row["id"]: row for row in read_jsonl(sft_path)}
+    assert rows[slot_item["id"]]["source"]["sampling_seed"] == 1
+    assert rows[other["id"]]["source"]["sampling_seed"] == 0
+    assert json.loads(report_path.read_text())["chosen_with_wording_defect"] == 1
+
+
 def test_select_writes_a_correct_recipient_as_the_handle_and_keeps_a_wrong_one(tmp_path, sample_train_items, capsys):
     item = sample_train_items[0]
     name = item["recipient"]["name"]
