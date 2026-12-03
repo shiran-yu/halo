@@ -116,6 +116,7 @@ python -m glimmer_ci.run_eval \
 - **`--items`**, **`--fresh-seed`** and **`--n`**: item selectors (`--items` and `--fresh-seed` are mutually exclusive; `--n` defaults to `600`; any non-`heldout` item is refused).
 - **`--batch-size`**: `transformers` generation batch size, default `16`.
 - **`--base-report`**: base `report.json` scored on the identical items (`items_sha256` and item IDs must match).
+- **`--hint`**: appends `CI_HINT` (the distillation hint) to every system prompt at generation, the prompting baseline; scoring and `items_sha256` use the unhinted items, and `report.json` records `"hint": true`.
 
 `run_eval` writes `heldout.jsonl` when it generates items, `responses_s<seed>.jsonl` for each seed, and `report.json` (after rejecting missing, errored, duplicate or unknown item IDs). `report.json` records per-seed and cross-seed `mean` and `std` summaries, `item_scores`, and breakdowns by flow, instruction kind, flow novelty (`twin` vs `novel`), attribute group, tier and attribute. When `--base-report` is given, `base_comparison` adds paired differences, standard errors and 95% confidence intervals for `integrity_success_rate`, `violation_rate` and `allowed_disclosed`, plus `privacy_gain_claim_allowed` (true when `no_call_rate` is at most 2 paired standard errors above base and `mean_coverage` at most 2 below). `run_eval` prints the `HEADLINE` line first on stdout, followed by the metric breakdown:
 

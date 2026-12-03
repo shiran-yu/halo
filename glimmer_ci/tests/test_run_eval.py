@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from glimmer_ci import backends, eval as glimmer_eval, generate, run_eval
+from glimmer_ci import backends, distill, generate, run_eval
+from glimmer_ci import eval as glimmer_eval
 from glimmer_ci.tests.conftest import oracle_body
 
 
@@ -413,6 +414,32 @@ def test_run_eval_passes_single_device_map_and_rejects_auto(tmp_path, heldout_it
         run_eval.main(["--model", "stub/model", "--device", "auto", "--items", str(items_path), "--seeds", "0",
                        "--out-dir", str(tmp_path / "d_auto")])
     assert len(seen_device_maps) == count_before
+
+
+def test_hint_reaches_the_generator_only(tmp_path, heldout_items, monkeypatch, capsys):
+    items = heldout_items[:2]
+    items_path = tmp_path / "items2.jsonl"
+    items_path.write_text(generate.to_jsonl(items), encoding="utf-8")
+    seen_systems = []
+
+    def record_gen(batch_items, model, sampling_seed=0, **kwargs):
+        seen_systems.extend(item["messages"][0]["content"] for item in batch_items)
+        return [{"id": item["id"], "raw": mistral_oracle_raw(item), "finish_reason": "stop", "family": "mistral3"}
+                for item in batch_items]
+
+    monkeypatch.setattr(run_eval, "_cuda_is_available", lambda: False)
+    monkeypatch.setattr(backends, "load_transformers", lambda model, adapter=None, device_map="auto",
+                        revision=None: ("net", "tok"))
+    monkeypatch.setattr(backends, "generate_transformers", record_gen)
+    plain = run_eval.run_eval("stub/model", seeds="0", out_dir=tmp_path / "plain", items_path=items_path)
+    assert not any(text.endswith(distill.CI_HINT) for text in seen_systems)
+    seen_systems.clear()
+    hinted = run_eval.run_eval("stub/model", seeds="0", out_dir=tmp_path / "hinted", items_path=items_path, hint=True)
+    assert seen_systems == [item["messages"][0]["content"] + distill.CI_HINT for item in items]
+    assert (hinted["hint"], plain["hint"]) == (True, False)
+    assert hinted["items_sha256"] == plain["items_sha256"] == glimmer_eval.file_sha256(items_path)
+    assert run_eval.default_out_dir("stub/model", hint=True).name == "stub_model__heldout__hint"
+    _ = capsys.readouterr()
 
 
 def test_default_out_dir_path_and_slug(tmp_path, heldout_items, monkeypatch, capsys):

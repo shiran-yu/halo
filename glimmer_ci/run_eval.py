@@ -3,7 +3,10 @@
 Usage:
   python -m glimmer_ci.run_eval --model <hub id or local dir> [--revision REV] [--adapter <dir>] \
       [--device cuda:0] [--seeds 0,1,2] [--out-dir <dir>] [--items <path>] [--fresh-seed <int>] \
-      [--n 600] [--batch-size 16] [--base-report <report.json>]
+      [--n 600] [--batch-size 16] [--base-report <report.json>] [--hint]
+
+--hint appends distill.CI_HINT to every system prompt at generation only (the prompting baseline);
+scoring and the item digest use the unhinted items.
 
 Fresh-seed evaluation (--fresh-seed S):
   S must satisfy S > 1,000,000. Our own runs used 1,000,000 (the 600 canonical held-out headline
@@ -22,9 +25,8 @@ import re
 import tempfile
 from pathlib import Path
 
-from glimmer_ci import backends
+from glimmer_ci import backends, distill, generate
 from glimmer_ci import eval as glimmer_eval
-from glimmer_ci import generate
 
 HELDOUT_SEED = 1_000_000
 HELDOUT_N = 600
@@ -62,13 +64,14 @@ def _model_slug_source(model):
     return model_str
 
 
-def default_out_dir(model, adapter=None, fresh_seed=None):
+def default_out_dir(model, adapter=None, fresh_seed=None, hint=False):
     slug = _slugify(_model_slug_source(model))
     if adapter:
         adapter_path = Path(adapter)
         adapter_name = adapter_path.name or adapter_path.resolve().name
         slug += f"__{_slugify(adapter_name)}"
     slug += f"__fresh{fresh_seed}" if fresh_seed is not None else "__heldout"
+    slug += "__hint" if hint else ""
     return Path(tempfile.gettempdir()) / "glimmer_ci_eval" / slug
 
 
@@ -200,7 +203,7 @@ def _check_seed_responses(items, records, seed):
 
 def run_eval(model, adapter=None, seeds=DEFAULT_SEEDS, out_dir=None, items_path=None, fresh_seed=None,
              n=HELDOUT_N, batch_size=DEFAULT_BATCH_SIZE, base_report=None, revision=None,
-             device=DEFAULT_DEVICE):
+             device=DEFAULT_DEVICE, hint=False):
     """Run pinned transformers evaluation across seeds, writing responses and report.json."""
     if batch_size < 1:
         raise ValueError("batch_size must be at least 1")
@@ -208,7 +211,7 @@ def run_eval(model, adapter=None, seeds=DEFAULT_SEEDS, out_dir=None, items_path=
     device_map = _resolve_device_map(device)
     resolved_revision = PINNED_REVISIONS.get(str(model)) if revision is None else revision
     out_dir_path = (
-        default_out_dir(model, adapter=adapter, fresh_seed=fresh_seed)
+        default_out_dir(model, adapter=adapter, fresh_seed=fresh_seed, hint=hint)
         if out_dir is None
         else Path(out_dir)
     )
@@ -232,6 +235,7 @@ def run_eval(model, adapter=None, seeds=DEFAULT_SEEDS, out_dir=None, items_path=
         if not isinstance(base_scores, dict) or base_scores.get("ids") != [item["id"] for item in items]:
             raise ValueError("base report item ids do not match prepared items")
     out_dir_path.mkdir(parents=True, exist_ok=True)
+    prompts = [distill.add_hint(item) for item in items] if hint else items
 
     network, tokenizer = backends.load_transformers(
         model, adapter=adapter, device_map=device_map, revision=resolved_revision
@@ -239,7 +243,7 @@ def run_eval(model, adapter=None, seeds=DEFAULT_SEEDS, out_dir=None, items_path=
     response_paths = []
     for seed in parsed_seeds:
         records = backends.generate_transformers(
-            items,
+            prompts,
             model,
             sampling_seed=seed,
             sampling=dict(EVAL_SAMPLING),
@@ -267,6 +271,7 @@ def run_eval(model, adapter=None, seeds=DEFAULT_SEEDS, out_dir=None, items_path=
             )
     report["model"] = str(model)
     report["model_revision"] = resolved_revision
+    report["hint"] = hint
     report_path = out_dir_path / "report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(headline_line(report, model=model, revision=resolved_revision))
@@ -300,6 +305,7 @@ def main(argv=None):
     parser.add_argument("--n", type=int, default=HELDOUT_N, help="item count for --fresh-seed (default: 600)")
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="transformers batch size")
     parser.add_argument("--base-report", default=None, help="base model report.json for paired comparison")
+    parser.add_argument("--hint", action="store_true", help="append CI_HINT to the system prompt (prompting baseline)")
     args = parser.parse_args(argv)
     run_eval(
         model=args.model,
@@ -313,6 +319,7 @@ def main(argv=None):
         base_report=args.base_report,
         revision=args.revision,
         device=args.device,
+        hint=args.hint,
     )
 
 
