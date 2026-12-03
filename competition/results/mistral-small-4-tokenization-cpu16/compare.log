@@ -1,11 +1,7 @@
-[modal_compare] row=mistral-small-4-tokenization-cpu16 base=6fe2d75d1a099a2a4648d18ea526f0fc8f463ff2 head=5c38ad7177bec4a7a6b612113d1b26d890869e1c repeats=3
-[modal_compare] halo.__file__=/repo/halo/__init__.py
-[modal_compare] nproc=18
-[modal_compare] os.sched_getaffinity(0) (34 CPUs)=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
-[modal_compare] nvidia-smi -L:
-GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-3c9e633d-8765-a8f6-818c-ff01555b5264)
-[modal_compare] running in /repo: python scripts/benchmarks/reference/compare.py run mistral-small-4-tokenization-cpu16 --base 6fe2d75d1a099a2a4648d18ea526f0fc8f463ff2 --repeats 3
-[compare] scratch root /tmp/reference/mistral-small-4-tokenization-cpu16 (from REF_ROOT)
+HEAD e29565fe6d8f521599c46fa8fb842faaca419cb3
+224
+GPU 0: NVIDIA H200 (UUID: GPU-dd86b9d8-1d9f-fb60-62c1-f3439de90ebb)
+[compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] mistral-small-4-tokenization-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
   _cpu_device_warning()
@@ -22,23 +18,36 @@ GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-3c9e633d-8765-a8f6-818c-ff01555b5264)
  "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
 }
 
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-12/02/2026 14:47:29 - WARNING - huggingface_hub.utils._http - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Downloading bytes:           |  0.00B            [A
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s][A
+Reconstructing (incomplete total...):   0%|          |  0.00B / 15.2kB            [A
+Reconstructing (incomplete total...):   0%|          | 15.2kB / 3.63MB            [A
+Reconstructing (incomplete total...):   0%|          | 15.2kB / 3.80MB            [A
+Reconstructing (incomplete total...):   0%|          | 15.2kB / 3.80MB            [A
+Reconstructing (incomplete total...):   0%|          | 17.5kB / 3.80MB            [A
+Reconstructing (incomplete total...):  96%|█████████▌| 3.64MB / 3.80MB            [A
+Reconstructing (incomplete total...):  96%|█████████▌| 3.64MB / 3.80MB            [A
+Reconstructing (incomplete total...):  96%|█████████▌| 3.64MB / 3.80MB            [A
+Reconstructing (incomplete total...):  19%|█▉        | 3.80MB / 20.1MB            [A
+Reconstructing (incomplete total...):  10%|█         | 3.80MB / 37.2MB            [A
+Reconstructing (incomplete total...):  10%|█         | 3.80MB / 37.2MB            [AFetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 11.08it/s]
 
-Fetching 11 files:   9%|▉         | 1/11 [00:00<00:01,  8.38it/s]
-Fetching 11 files:  82%|████████▏ | 9/11 [00:00<00:00, 35.36it/s]
-Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 13.01it/s]
-[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/warm-up-head
-[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/warm-up-base
-[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/base-1
-[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/head-1
-[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/head-2
-[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/base-2
-[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/base-3
-[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/sample/head-3
-mistral-small-4-tokenization-cpu16: base 6fe2d75d1a09, head 5c38ad7177be
+Downloading bytes: ██████████| 11.6MB,   ???B/s  [A
+Download complete: ██████████| 11.6MB,   ???B/s  [A
+[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/warm-up-head
+Reconstruction complete: 100%|██████████| 37.2MB / 37.2MB,   ???B/s               [ADownload complete: ██████████| 11.6MB,   ???B/s  
+Reconstruction complete: 100%|██████████| 37.2MB / 37.2MB,   ???B/s  
+[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/warm-up-base
+[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/base-1
+[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/head-1
+[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/head-2
+[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/base-2
+[compare] mistral-small-4-tokenization-cpu16 whole sample base in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/base-3
+[compare] mistral-small-4-tokenization-cpu16 whole sample head in /tmp/ref/results/mistral-small-4-tokenization-cpu16/sample/head-3
+mistral-small-4-tokenization-cpu16: base db5cca3f2f52, head e29565fe6d8f
 CPU only: 16 map workers on CPUs 0-15
 point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   4,187,440.6         4,826,389.8    1.153  inputs ok, batch_digests ok, cold_launches ok
-gain (geometric mean over 1 of 1 points): 1.153 (+15.3%, 1 points outside noise)
-[compare] wrote /tmp/reference/mistral-small-4-tokenization-cpu16/results/mistral-small-4-tokenization-cpu16/result.json
+whole sample                   4,971,220.6         6,616,085.9    1.331  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 1.331 (+33.1%, 1 points outside noise)
+[compare] wrote /tmp/ref/results/mistral-small-4-tokenization-cpu16/result.json
