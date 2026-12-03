@@ -72,7 +72,7 @@ run:
   command: "python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16"
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -189,10 +189,13 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - {name: "Claude Code", model: "claude-opus-5-5"}
 - {name: "Antigravity CLI", model: "gemini-4-carbon"}
 notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flavor, image
-  public.ecr.aws/whitecircle/halo:hopper-1.3.0); its nvidia-smi lists an H200 (compare.log), so run.hardware is H200.
-  The row itself uses CPUs only, 16 pinned CPUs of the 224 the container's nproc printed. run.minutes is null: one
-  measure from an empty scratch root and HF cache was not timed. The result records head e29565fe; this branch adds
-  only competition/ files on top of it."
+  public.ecr.aws/whitecircle/halo:hopper-1.3.0; its nvidia-smi lists an H200, compare.log). The row uses CPUs only, 16
+  pinned CPUs of the 224 the container's nproc printed, so run.hardware is empty, as the FAQ asks for a CPU-only row.
+  run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result records head
+  e29565fe; this branch adds only competition/ files on top of it. The same change on the other models' preparation
+  rows, measured the same way (gain; dp data-processing, tok tokenization): gemma4-26b-a4b dp 1.6855, tok 1.7989;
+  gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within noise); muse-glimmer-30b tok 1.4526;
+  muse-spark-open tok 1.2681; nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382, tok 1.4469."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. The encoder threads share one process, so the gain depends on how much of the encode
