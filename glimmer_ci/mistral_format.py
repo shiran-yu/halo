@@ -124,7 +124,9 @@ def write_mistral_checkpoint(model_dir, out_dir, base_files=None):
     header_bytes = json.dumps(header, separators=(",", ":")).encode()
     header_bytes += b" " * (-len(header_bytes) % 8)
     interleaved = 0
-    with open(out_dir / WEIGHTS_NAME, "wb") as out:
+    # Written under a temporary name and renamed last, so a present weights file is always complete.
+    partial = out_dir / f"{WEIGHTS_NAME}.partial"
+    with open(partial, "wb") as out:
         out.write(struct.pack("<Q", len(header_bytes)) + header_bytes)
         for name in sorted(plan):
             file_name, hub_name, _, _ = plan[name]
@@ -135,6 +137,7 @@ def write_mistral_checkpoint(model_dir, out_dir, base_files=None):
                 tensor = interleave_rotary(tensor, heads)
                 interleaved += 1
             out.write(tensor.contiguous().reshape(-1).view(torch.uint8).numpy().tobytes())
+    partial.replace(out_dir / WEIGHTS_NAME)
     return {"tensors": len(plan), "rotary_interleaved": interleaved, "bytes": offset, "out": str(out_dir)}
 
 
