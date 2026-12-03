@@ -188,7 +188,9 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   public.ecr.aws/whitecircle/halo:hopper-1.3.0; its nvidia-smi lists an H200, compare.log). The row uses CPUs only, 16
   pinned CPUs of the 192 the container's nproc printed, so run.hardware is empty, as the FAQ asks for a CPU-only row.
   run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result records head
-  e7e4414b; outside competition/ this branch's files are identical to it. Inkling-2-Mini ships the same tokenizer, so the row
+  e7e4414b; outside competition/ this branch's files are identical to it. An earlier job on the same flavor measured
+  this row at gain 1.4958 with our earlier head e29565fe, which also held a bfd packer we have since cut (commit
+  cafa5a90 of this branch, competition/results/): the rates vary between containers. Inkling-2-Mini ships the same tokenizer, so the row
   covers Mini too (the row's notes in rows.yaml). The same change on the other preparation rows, measured the same way
   (gain; dp data-processing, tok tokenization): gemma4-26b-a4b dp 1.7097, tok 1.9492; gpt-oss-20b dp 1.4544, tok
   1.4372; inkling2-small tok 1.5268; mistral-small-4 dp 1.3234, tok 1.3157; muse-glimmer-30b dp 1.3880, tok 1.9366;

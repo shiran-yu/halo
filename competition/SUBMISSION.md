@@ -37,7 +37,9 @@ there is no seed.
 - whole sample: 3,285.6 without, 5,131.4 with the change, gain 1.5618 (+56.18%).
 
 Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e7e4414b;
-outside `competition/` this branch's files are identical to it.
+outside `competition/` this branch's files are identical to it. An earlier job on the same flavor measured this row at
+gain 1.4958 with our earlier head e29565fe, which also held a `bfd` packer we have since cut (commit cafa5a90 of this
+branch, `competition/results/`): the rates vary between containers.
 
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
 gemma4-26b-a4b dp 1.7097, tok 1.9492; gpt-oss-20b dp 1.4544, tok 1.4372; inkling2-small tok 1.5268;
