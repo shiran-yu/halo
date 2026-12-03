@@ -22,6 +22,9 @@ WHITECIRCLE_API_KEY=wc-... halo launch grpo/online examples/grpo/online/whitecir
 This recipe trains Qwen3-4B on GSM8K with a vLLM server started as in [Online GRPO](../online.md); set its
 `environment_id` first. `halo run create-whitecircle-policies` creates the policies of a JSON file in an environment
 and prints the matching `rewards:` block; `human-docs/cookbooks/halo-whitecircle-cookbook.md` walks through a full run.
+Each policy it creates checks message text, artifacts and tool-call arguments from every role; the API's own default
+selects no tool event, so a message sent through a tool call would go unchecked. A same-named policy is reused only when
+its rules and those selectors match the file's.
 
 The tool attaches policies through one condition, `halo-grpo`, shared by every environment it has run for. Each run
 makes that condition select exactly the file's policies and adds the environment to it, so running it for a second
@@ -92,6 +95,7 @@ for a separate fault, so that one fault matches one item.
 | `request_timeout` | `30` s | Per-phase HTTP timeout (`connect`, `read`, `write`, `pool`) of one attempt; the cap across retries is under [Failures](#failures) |
 | `max_retries` | `4` | Number of retries of one request ([Failures](#failures)) |
 | `max_concurrency` | `8` | Maximum completions with a request in progress, per scorer (one scorer per rank or Ray actor) |
+| `checks_per_second` | none | Paces each scorer's requests so the events they carry stay under this rate ([Failures](#failures)) |
 | `on_error` | `invalid` | Reward of a completion without a score ([Outages](README.md#outages)) |
 
 ## Failures
@@ -103,10 +107,17 @@ reaches the server. Client errors such as `400`, `401` and `403` also fail immed
 8 s, with a 1 s floor on `429`), and `Retry-After` is ignored.
 
 Requests in flight reach `max_concurrency` × terms × scorers: one scorer per trainer rank on the online arm, one per
-Ray actor on the environment arm. Halo applies no request-rate limit of its own. A completion keeps its slot while it
-waits between attempts, and Halo caps each `POST /api/events` call across all retries at
+Ray actor on the environment arm. A completion keeps its slot while it waits between attempts, and Halo caps each
+`POST /api/events` call across all retries at
 `request_timeout × (max_retries + 1) + 8 × max_retries` s (`182` s at the defaults). On the environment arm that time
 counts against `episode_timeout` ([Settlement](README.md#settlement)).
+
+The API's rate limit counts each event of a request as one policy check. An event over the limit comes back inside a
+`200` with status `failed` and a note naming the rate limit, which the SDK does not retry. Halo sends such a completion
+again in a new session after 1 s, then 2 s, and gives it no score only when all three attempts are refused; each resend
+is billed. `checks_per_second` keeps a scorer under the limit in the first place: a request of `n` events holds the
+scorer's next request back for `n / checks_per_second` s, whatever `max_concurrency` allows. Without it Halo applies
+no rate limit of its own.
 
 A completion gets no score when:
 

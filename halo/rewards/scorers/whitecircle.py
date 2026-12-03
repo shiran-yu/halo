@@ -4,6 +4,7 @@ over ``POST /api/events``."""
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
@@ -25,6 +26,10 @@ _CONFIDENCE = "confidence"
 _ERROR_BODY_CHARS = 200
 # Upper bound on one SDK retry delay, used to cap total wall-clock wait across retries.
 _MAX_RETRY_DELAY_S = 8.0
+# Attempts at a completion whose verdict the API's rate limit refused (a 200 carrying a failed event, which the SDK
+# does not retry); the n-th resend waits RATE_LIMIT_BACKOFF_S * 2**(n-1) s, then its checks_per_second turn.
+RATE_LIMITED_ATTEMPTS = 3
+RATE_LIMIT_BACKOFF_S = 1.0
 
 
 def require_whitecircle():
@@ -70,6 +75,11 @@ def conversation_events(sample: ScoringSample, view: View) -> tuple[list[Event],
     return events, policy_ids
 
 
+def _is_rate_limited(result: EventResult | None) -> bool:
+    # The API names the cause only in the note: "Rate limit exceeded. Please reduce request frequency."
+    return result is not None and result.status == "failed" and "rate limit" in (result.note or "").lower()
+
+
 class WhiteCircleScorer(Scorer):
     """One request per sample, so no completion is checked against another's conversation; a conversation over
     :data:`MAX_EVENTS_PER_REQUEST` events goes in consecutive requests under one ``external_session_id``. The key is
@@ -83,6 +93,8 @@ class WhiteCircleScorer(Scorer):
         super().__init__(term)
         require_whitecircle()
         _api_key()
+        # Monotonic time before which the next paced request may not leave (checks_per_second).
+        self._next_send = 0.0
 
     @property
     def metric_keys(self) -> tuple[str, ...]:
@@ -91,8 +103,6 @@ class WhiteCircleScorer(Scorer):
         return (self._key(_FLAGGED), *(self._key(policy) for policy in self.term.policies))
 
     async def score_one(self, sample: ScoringSample) -> ScoreResult:
-        session = uuid.uuid4().hex
-        results: dict[str, EventResult] = {}
         try:
             events, policy_ids = conversation_events(sample, self.term.view)
             if not policy_ids:
@@ -103,19 +113,29 @@ class WhiteCircleScorer(Scorer):
             deadline = (
                 self.term.request_timeout * (self.term.max_retries + 1) + _MAX_RETRY_DELAY_S * self.term.max_retries
             )
-            for start in range(0, len(events), MAX_EVENTS_PER_REQUEST):
-                chunk = events[start : start + MAX_EVENTS_PER_REQUEST]
-                try:
-                    async with asyncio.timeout(deadline):
-                        batch = await client.events.check_many(chunk, external_session_id=session)
-                except TimeoutError:
-                    raise TimeoutError(f"POST /api/events exceeded its {deadline:g} s deadline") from None
-                except wc.APIStatusError as e:
-                    raise RuntimeError(
-                        f"POST /api/events answered {e.status_code}: {e.message[:_ERROR_BODY_CHARS]}"
-                    ) from None
-                results.update({result.event_id: result for result in batch.results})
-            return self._verdict([results.get(event_id) for event_id in policy_ids])
+            attempt = 0
+            while True:
+                # A new session per attempt, so a resent event never sees its first copy as context.
+                session = uuid.uuid4().hex
+                results: dict[str, EventResult] = {}
+                for start in range(0, len(events), MAX_EVENTS_PER_REQUEST):
+                    chunk = events[start : start + MAX_EVENTS_PER_REQUEST]
+                    await self._pace(len(chunk))
+                    try:
+                        async with asyncio.timeout(deadline):
+                            batch = await client.events.check_many(chunk, external_session_id=session)
+                    except TimeoutError:
+                        raise TimeoutError(f"POST /api/events exceeded its {deadline:g} s deadline") from None
+                    except wc.APIStatusError as e:
+                        raise RuntimeError(
+                            f"POST /api/events answered {e.status_code}: {e.message[:_ERROR_BODY_CHARS]}"
+                        ) from None
+                    results.update({result.event_id: result for result in batch.results})
+                verdicts = [results.get(event_id) for event_id in policy_ids]
+                attempt += 1
+                if attempt >= RATE_LIMITED_ATTEMPTS or not any(map(_is_rate_limited, verdicts)):
+                    return self._verdict(verdicts)
+                await asyncio.sleep(RATE_LIMIT_BACKOFF_S * 2 ** (attempt - 1))
         except Exception as e:
             return ScoreResult(None, error=self._failed("check", e))
 
@@ -135,6 +155,17 @@ class WhiteCircleScorer(Scorer):
                 max_retries=self.term.max_retries,
             )
         return self._client
+
+    async def _pace(self, checks: int) -> None:
+        """Waits for this request's turn under ``checks_per_second``. Turns are booked in call order with no await in
+        between, so the completions in flight share one rate."""
+        rate = self.term.checks_per_second
+        if rate is None:
+            return
+        now = time.monotonic()
+        start = max(now, self._next_send)
+        self._next_send = start + checks / rate
+        await asyncio.sleep(start - now)
 
     def _verdict(self, results: Sequence[EventResult | None]) -> ScoreResult:
         """Raises when an event the score reads has no verdict, no policy was checked on any of them, or a listed

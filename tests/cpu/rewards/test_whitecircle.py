@@ -190,6 +190,21 @@ def test_concurrency_cap(server):
     assert peak == 2
 
 
+def test_checks_per_second_spaces_concurrent_requests_by_their_events(server):
+    # Three events per request at 150 checks/s: one request per 20 ms, though eight could be in flight at once.
+    sent: list[float] = []
+
+    def stamp(request):
+        sent.append(time.monotonic())
+        return _verdicts()(request)
+
+    server(stamp)
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", checks_per_second=150)
+    results = _score(term, [_sample(str(i)) for i in range(6)])
+    assert len(sent) == 6 and all(r.score == 1.0 for r in results)
+    assert min(later - earlier for earlier, later in zip(sent, sent[1:], strict=False)) >= 0.015
+
+
 def _sequence(*responses):
     """Answers each request with the next response; past the list, a completed verdict."""
     queue = list(responses)
@@ -623,6 +638,27 @@ def test_no_verdict_is_a_failed_check(server, verdict, reason):
     server(_assistant(verdict))
     [result] = _score(TERM, [_sample()])
     assert result.score is None and reason in result.error
+
+
+# What the API answers, inside a 200, for an event over the account's rate limit.
+_RATE_LIMITED = {"status": "failed", "flagged": None, "note": "Rate limit exceeded. Please reduce request frequency."}
+
+
+def test_a_rate_limited_completion_is_sent_again_in_a_new_session(server, monkeypatch):
+    monkeypatch.setattr(whitecircle, "RATE_LIMIT_BACKOFF_S", 0.0)
+    requests = server()
+    server(_verdicts(lambda event: _RATE_LIMITED if len(requests) == 1 and event.get("role") == "assistant" else {}))
+    [result] = _score(TERM, [_sample()])
+    assert result.score == 1.0 and len(requests) == 2
+    assert len({json.loads(r.content)["external_session_id"] for r in requests}) == 2
+
+
+def test_rate_limited_attempts_are_bounded(server, monkeypatch):
+    monkeypatch.setattr(whitecircle, "RATE_LIMIT_BACKOFF_S", 0.0)
+    requests = server(_assistant(_RATE_LIMITED))
+    [result] = _score(TERM, [_sample()])
+    assert result.score is None and "Rate limit exceeded" in result.error
+    assert len(requests) == whitecircle.RATE_LIMITED_ATTEMPTS
 
 
 def test_full_view_sends_calls_and_results_and_scores_the_calls(server):
