@@ -43,6 +43,7 @@ yet.
 ## What it builds on
 
 <!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Nothing. The models and datasets it uses are third-party materials, listed in the writeup.
 
 ## Limits
 
