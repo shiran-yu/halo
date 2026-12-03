@@ -819,7 +819,8 @@ def main(argv=None):
     select_parser.add_argument("--hinted-responses", action="store_true",
                                help="mark samples from --responses files as hinted")
     select_parser.add_argument("--hinted-file", action="append", default=[],
-                               help="hinted responses JSONL, read after every --responses file (fallback samples)")
+                               help="hinted responses JSONL, read before every --responses file (context distillation "
+                                    "first; unhinted samples, which invent more, are the fallback)")
     select_parser.add_argument("--rejected-responses", action="append", default=[],
                                help="optional pool of rejected responses JSONL")
     select_parser.add_argument("--out-sft", required=True)
@@ -874,7 +875,7 @@ def main(argv=None):
     elif args.command == "select":
         report = select_distilled(
             args.items,
-            args.responses + args.hinted_file,
+            args.hinted_file + args.responses,
             args.out_sft,
             args.out_dpo,
             args.report,

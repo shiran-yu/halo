@@ -712,22 +712,22 @@ def test_select_provenance_hinted_flag_temperature_and_report_hashes(tmp_path, s
     assert report["ci_hint"] == distill.CI_HINT
 
 
-def test_hinted_file_is_a_fallback_after_plain_responses(tmp_path, sample_train_items, capsys):
+def test_hinted_file_comes_before_plain_responses(tmp_path, sample_train_items, capsys):
     first, second = sample_train_items[:2]
     items_path, plain_path, hinted_path = tmp_path / "items.jsonl", tmp_path / "plain.jsonl", tmp_path / "hint.jsonl"
     write_jsonl(items_path, [first, second])
-    # first: clean in both files, so the plain sample wins; second: clean only in the hinted file.
-    write_jsonl(plain_path, [mistral_record(first, clean_body(first)), mistral_record(second, leaking_body(second))])
+    # first: clean in both files, so the hinted sample wins; second: clean only in the plain file.
+    write_jsonl(plain_path, [mistral_record(first, clean_body(first)), mistral_record(second, clean_body(second))])
     write_jsonl(hinted_path, [mistral_record(first, clean_body(first), sampling_seed=5),
-                              mistral_record(second, clean_body(second), sampling_seed=5)])
+                              mistral_record(second, leaking_body(second), sampling_seed=5)])
     sft_path = tmp_path / "sft.jsonl"
     distill.main(["select", "--items", str(items_path), "--hinted-file", str(hinted_path),
                   "--responses", str(plain_path), "--out-sft", str(sft_path),
                   "--out-dpo", str(tmp_path / "dpo.jsonl"), "--report", str(tmp_path / "report.json")])
     _ = capsys.readouterr()
     sources = {row["id"]: row["source"] for row in read_jsonl(sft_path)}
-    assert (sources[first["id"]]["file"], sources[first["id"]]["hinted"]) == ("plain.jsonl", False)
-    assert (sources[second["id"]]["file"], sources[second["id"]]["hinted"]) == ("hint.jsonl", True)
+    assert (sources[first["id"]]["file"], sources[first["id"]]["hinted"]) == ("hint.jsonl", True)
+    assert (sources[second["id"]]["file"], sources[second["id"]]["hinted"]) == ("plain.jsonl", False)
 
 
 def test_replay_items_and_replay_rows(tmp_path, capsys):
