@@ -1,0 +1,9 @@
+# White Circle reward term for Glimmer-CI offline GRPO: per completion, the share of the three ci_privacy policies
+# (whitecircle_policies.json) White Circle does not flag. scripts/before_training/score_offline_grpo.py reads it;
+# glimmer_ci.wc_rewards merge folds the share into the deterministic reward. The ids are what
+# scripts/before_training/create_whitecircle_policies.py printed for environment halo-glimmer-ci (region us).
+rewards:
+  - source: whitecircle
+    name: ci_privacy
+    environment_id: 13646fc8-7e42-4e62-94f1-f0c45b5f483d
+    policies: [c5f54057-bc9b-468c-aa73-bdc724ff20a6, 4d26de2d-3808-45de-8ace-e2f4929bfe51, 9aa2f734-8d0e-4d80-81f4-3437d541bc77]
