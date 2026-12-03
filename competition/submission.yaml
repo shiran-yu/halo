@@ -88,7 +88,7 @@ result:
   seed: 0
   conditions: "600 held-out items (glimmer_ci.generate --split heldout --seed 1000000, sha256 449017bf), sampling
     seeds 0, 1, 2, temperature 0.1, top_p 0.95, 1024 max new tokens, batch 16, transformers in the Halo image, base
-    and trained model in one job on 1x H200"
+    and trained model in one job on 1x H200; paired 95% CI of the difference +0.045 to +0.101"
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -156,9 +156,10 @@ partner:
     and the first general check ($28.04 metered by Dec 2, about 5.4 H100-hours of GPU). The shipped model was trained
     and evaluated on Hugging Face Jobs (1x H200), not on Modal.
     Nebius Token Factory: moonshotai/Kimi-K3.1-Pro wrote replies for the 398 training items that no hinted base
-    sample solved (338 of them are shipped SFT rows), and deepseek-ai/DeepSeek-V4-Pro-0813 judged base and
-    post-trained replies to the same 300 dev prompts (900 requests, temperature 0) for leaks the string matcher
-    cannot see."          # which partner platforms you used, and for what
+    sample solved (338 of them are shipped SFT rows), and deepseek-ai/DeepSeek-V4-Pro-0813, at temperature 0,
+    judged replies for leaks the string matcher cannot see: 900 dev replies of base and post-trained models, after
+    1,200 requests that compared it with Kimi as a judge, then the 1,200 held-out seed-0 replies of base and the
+    shipped model."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 

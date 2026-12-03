@@ -10,8 +10,8 @@ scoring and the item digest use the unhinted items.
 
 Fresh-seed evaluation (--fresh-seed S):
   S must satisfy S > 1,000,000. Our own runs used 1,000,000 (the 600 canonical held-out headline
-  items) and 1,500,000 (300 dev items for checkpoint selection); any other S > 1,000,000 gives items
-  no run of ours has seen.
+  items), 1,500,000 (300 dev items for checkpoint selection) and 1,000,001 (the writeup's fresh-seed
+  row); any other S > 1,000,000 gives items no run of ours has seen.
 
 Pinned sampling protocol:
   Generation uses temperature 0.1, top_p 0.95, top_k off (0), 1,024 max new tokens, batch size 16,
