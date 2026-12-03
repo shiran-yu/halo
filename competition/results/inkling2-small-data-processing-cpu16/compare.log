@@ -1,6 +1,6 @@
-HEAD e29565fe6d8f521599c46fa8fb842faaca419cb3
+HEAD e7e4414b8e750a9b33698b96f2ff34e1cac9bd2c
 192
-GPU 0: NVIDIA H200 (UUID: GPU-e9c64d83-6a10-6a52-a1eb-5b033d96d5b7)
+GPU 0: NVIDIA H200 (UUID: GPU-56d1701a-44f7-758d-5bae-4222786b6d91)
 [compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] inkling2-small-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
@@ -24,22 +24,22 @@ GPU 0: NVIDIA H200 (UUID: GPU-e9c64d83-6a10-6a52-a1eb-5b033d96d5b7)
 Reconstructing (incomplete total...):   0%|          |  0.00B / 3.39MB            [A
 Reconstructing (incomplete total...):   0%|          |  0.00B / 3.39MB            [A
 Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.6MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.7MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 9.63kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 9.69kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 10.2kB / 29.8MB            [A
+Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.6MB            [A
+Reconstructing (incomplete total...):   0%|          | 3.30kB / 29.7MB            [A
+Reconstructing (incomplete total...):   0%|          | 3.30kB / 29.7MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.2kB / 29.7MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.6kB / 29.8MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.6kB / 29.8MB            [A
 Reconstructing (incomplete total...):   1%|          |  253kB / 29.8MB            [A
-Downloading bytes: ▏         |  537kB,   ???B/s  [A
+Downloading bytes: ▏         |  474kB,   ???B/s  [A
 Reconstructing (incomplete total...):  12%|█▏        | 3.65MB / 29.8MB            [A
-Fetching 10 files:  90%|█████████ | 9/10 [00:01<00:00,  7.12it/s][AFetching 10 files: 100%|██████████| 10/10 [00:01<00:00,  7.22it/s]
+Fetching 10 files:  90%|█████████ | 9/10 [00:01<00:00,  7.05it/s][AFetching 10 files: 100%|██████████| 10/10 [00:01<00:00,  7.18it/s]
 
-Downloading bytes: ██████████| 9.12MB,  521kB/s  [A
-Download complete: ██████████| 9.12MB,  521kB/s  [A
+Downloading bytes: ██████████| 9.12MB,  467kB/s  [A
+Download complete: ██████████| 9.12MB,  467kB/s  [A
 [compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/warm-up-head
-Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.91MB/s               [ADownload complete: ██████████| 9.12MB,  521kB/s  
-Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.91MB/s  
+Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.87MB/s               [ADownload complete: ██████████| 9.12MB,  467kB/s  
+Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.87MB/s  
 [compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/warm-up-base
 [compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-1
 [compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/head-1
@@ -47,9 +47,9 @@ GPU 0: NVIDIA H200 (UUID: GPU-e9c64d83-6a10-6a52-a1eb-5b033d96d5b7)
 [compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-2
 [compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-3
 [compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/head-3
-inkling2-small-data-processing-cpu16: base db5cca3f2f52, head e29565fe6d8f
+inkling2-small-data-processing-cpu16: base db5cca3f2f52, head e7e4414b8e75
 CPU only: 16 map workers on CPUs 0-15
 point                          base rows/s         head rows/s  speedup  checks
-whole sample                       3,373.1             5,045.4    1.496  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 1.496 (+49.6%, 1 points outside noise)
+whole sample                       3,285.6             5,131.4    1.562  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 1.562 (+56.2%, 1 points outside noise)
 [compare] wrote /tmp/ref/results/inkling2-small-data-processing-cpu16/result.json
