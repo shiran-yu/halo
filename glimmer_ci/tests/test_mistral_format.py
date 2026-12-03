@@ -109,6 +109,8 @@ def test_writes_every_tensor_under_its_mistral_name_with_rotary_halves_interleav
     model_dir, out_dir = tmp_path / "merged", tmp_path / "out"
     model_dir.mkdir()
     write_hub_checkpoint(model_dir, hub)
+    for name in mistral_format.TOKENIZER_FILES:
+        (model_dir / name).write_text(f"tokenizer file {name}")
     mistral_format.main(["--model", str(model_dir), "--out", str(out_dir), "--base-files", str(base_files)])
     _ = capsys.readouterr()
     with safe_open(out_dir / "consolidated.safetensors", "pt") as handle:
@@ -117,6 +119,8 @@ def test_writes_every_tensor_under_its_mistral_name_with_rotary_halves_interleav
             assert torch.equal(handle.get_tensor(name), tensor), name
     assert json.loads((out_dir / "params.json").read_text()) == PARAMS
     assert (out_dir / "tekken.json").read_text() == "{}"
+    for name in mistral_format.TOKENIZER_FILES:
+        assert (out_dir / name).read_text() == f"tokenizer file {name}"
 
 
 def test_an_unknown_tensor_name_raises(tmp_path, base_files):

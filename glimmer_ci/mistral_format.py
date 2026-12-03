@@ -2,7 +2,7 @@
 
 Halo saves merged checkpoints in the hub layout (`model-*.safetensors`, transformers names). This writes
 `consolidated.safetensors` under Mistral's names, with each q and k projection's rotary halves interleaved again, plus
-the base release's `params.json` and `tekken.json`. Serve the result with
+the base release's `params.json` and `tekken.json` and the checkpoint's own tokenizer files. Serve the result with
 `vllm serve <out> --tokenizer-mode mistral --config-format mistral --load-format mistral`.
 
 Usage:
@@ -24,6 +24,8 @@ from glimmer_ci.run_eval import PINNED_REVISIONS
 BASE_MODEL = "mistralai/Ministral-3-8B-Instruct-2512-BF16"
 # Non-weight files of the Mistral layout; a LoRA merge leaves them as the base release has them.
 BASE_FILES = ("params.json", "tekken.json")
+# The checkpoint's own HF tokenizer files: glimmer_ci renders prompts through them, as training did.
+TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json", "chat_template.jinja")
 WEIGHTS_NAME = "consolidated.safetensors"
 DTYPE_BYTES = {"BF16": 2, "F16": 2, "F32": 4}
 # Hub name -> Mistral name, checked tensor by tensor against the base release's two files.
@@ -115,6 +117,8 @@ def write_mistral_checkpoint(model_dir, out_dir, base_files=None):
             for hub_name in handle.keys():  # noqa: SIM118 (safe_open is not iterable)
                 tensor_slice = handle.get_slice(hub_name)
                 plan[mistral_name(hub_name)] = (file_name, hub_name, tensor_slice.get_dtype(), tensor_slice.get_shape())
+    for name in TOKENIZER_FILES:
+        shutil.copyfile(model_dir / name, out_dir / name)
     header, offset = {}, 0
     for name in sorted(plan):
         _, _, dtype, shape = plan[name]
