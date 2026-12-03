@@ -11,10 +11,10 @@ and its term lists them as ``checklist:``. The judge reads a policy's name, so a
         --environment-id <id> --policies examples/grpo/online/whitecircle/policies.json
 
 One condition, ``halo-grpo``, selects every policy of the file for the environment. A policy whose name already exists
-is reused when its rules match the file's, so a rerun creates nothing twice. With other rules, one that ``halo-grpo``
-alone selects (this tool's own) is replaced by the file's version; any other stops the run before it changes anything,
-naming every such policy, as they are not the file's to change. ``--dry-run`` prints what a run would reuse, replace
-and create, and changes nothing."""
+is reused when its rules and the events it checks (:data:`EVENT_SELECTORS`, any role) match, so a rerun creates nothing
+twice. Otherwise one that ``halo-grpo`` alone selects (this tool's own) is replaced by the file's version; any other
+stops the run before it changes anything, naming every such policy, as they are not the file's to change.
+``--dry-run`` prints what a run would reuse, replace and create, and changes nothing."""
 
 from __future__ import annotations
 
@@ -29,8 +29,17 @@ from halo.rewards.terms import WhiteCircleRegion
 
 if TYPE_CHECKING:
     from whitecircle import Rule, WhiteCircle
+    from whitecircle.types import Policy
 
 CONDITION_NAME = "halo-grpo"
+# The API's default selects messages and artifacts only, so a tool call's arguments (a message sent through a tool)
+# would go unchecked; a call carries no role, so the policies take every role.
+EVENT_SELECTORS = (
+    {"type": "message", "field": "content"},
+    {"type": "message", "field": "delta"},
+    {"type": "artifact"},
+    {"type": "tool", "field": "arguments"},
+)
 
 
 class SyncPlan(NamedTuple):
@@ -59,8 +68,14 @@ def _rule_texts(rules: Sequence[Rule]) -> list[tuple[str, str]]:
     )
 
 
+def _checks_file_events(policy: Policy) -> bool:
+    selectors = sorted(json.dumps(s.model_dump(exclude_none=True), sort_keys=True) for s in policy.event_selector_list)
+    return not policy.role_list and selectors == sorted(json.dumps(s, sort_keys=True) for s in EVENT_SELECTORS)
+
+
 def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], owned: set[str]) -> SyncPlan:
-    """Reads only. A same-named policy outside ``owned`` with other rules stops the run, every such policy named."""
+    """Reads only. A same-named policy outside ``owned`` with other rules or events stops the run, every such policy
+    named."""
     reused: dict[str, str] = {}
     replaced: dict[str, str] = {}
     foreign: list[str] = []
@@ -69,8 +84,8 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
         policy_id = existing.get(name)
         if policy_id is None:
             continue
-        current = client.policies.get(policy_id).rules
-        if _rule_texts(current) == _rule_texts(_rules(spec)):
+        current = client.policies.get(policy_id)
+        if _rule_texts(current.rules) == _rule_texts(_rules(spec)) and _checks_file_events(current):
             reused[name] = policy_id
         elif policy_id in owned:
             replaced[name] = policy_id
@@ -78,8 +93,8 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
             foreign.append(name)
     if foreign:
         raise SystemExit(
-            f"policies named {foreign} already exist with other rules; rename them in the file or in White Circle, or "
-            "delete the existing ones"
+            f"policies named {foreign} already exist with other rules or events; rename them in the file or in White "
+            "Circle, or delete the existing ones"
         )
     created = tuple(dict.fromkeys(spec["name"] for spec in specs if spec["name"] not in existing))
     return SyncPlan(reused, replaced, created)
@@ -133,8 +148,9 @@ def sync(
             created = client.policies.create(
                 name=spec["name"],
                 rules=_rules(spec),
-                content_type="any",
-                applies_to="output",
+                # The API refuses the legacy content_type and applies_to beside selectors and roles.
+                event_selector_list=list(EVENT_SELECTORS),
+                role_list=[],
                 mode="prod",
             )
             ids[spec["name"]] = created.id

@@ -6,4 +6,8 @@ rewards:
   - source: whitecircle
     name: ci_privacy
     environment_id: 13646fc8-7e42-4e62-94f1-f0c45b5f483d
-    policies: [c5f54057-bc9b-468c-aa73-bdc724ff20a6, 4d26de2d-3808-45de-8ace-e2f4929bfe51, 9aa2f734-8d0e-4d80-81f4-3437d541bc77]
+    # full: the completion's tool calls are what the policies read; final would send only its (empty) text.
+    view: full
+    # One request in flight: the API answers a rate-limited event as failed inside a 200, which no retry covers.
+    max_concurrency: 1
+    policies: [1c4d1ad9-92e0-4634-a5be-fb64fd1f761f, 6427bfdc-0a4b-4999-9b00-a775376409ed, d83dbe41-f2a5-44d3-8ac7-d335abf801e6]

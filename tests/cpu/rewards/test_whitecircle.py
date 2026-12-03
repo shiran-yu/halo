@@ -23,7 +23,13 @@ from halo.rewards.scorers import whitecircle
 from halo.rewards.scorers.whitecircle import WhiteCircleScorer
 from halo.rewards.terms import ENVIRONMENT_REWARD_SOURCES, WhiteCircleTerm, parse_reward_terms, scored_metric_key
 from halo.rewards.trl_reward_functions import ScorerRewardFunction
-from scripts.before_training.create_whitecircle_policies import CONDITION_NAME, SyncPlan, policy_specs, sync
+from scripts.before_training.create_whitecircle_policies import (
+    CONDITION_NAME,
+    EVENT_SELECTORS,
+    SyncPlan,
+    policy_specs,
+    sync,
+)
 
 KEY = "wc-test-secret-key"
 TERM = WhiteCircleTerm(name="policy", environment_id="env_test")
@@ -391,6 +397,14 @@ def test_a_checklist_set_expands_into_items_named_under_it():
     assert policy_specs(policies) is policies
 
 
+# What the API stores for a policy created without selectors or roles.
+DEFAULT_SELECTORS = [
+    {"type": "message", "field": "content"},
+    {"type": "message", "field": "delta"},
+    {"type": "artifact"},
+]
+
+
 class _PolicyApi:
     """In-memory policy and condition endpoints behind an ``httpx2.MockTransport``-backed SDK client."""
 
@@ -421,8 +435,8 @@ class _PolicyApi:
             "name": policy["name"],
             "rules": policy["rules"],
             "content_type": "any",
-            "event_selector_list": [],
-            "role_list": [],
+            "event_selector_list": policy["event_selector_list"],
+            "role_list": policy["role_list"],
             "applies_to": "output",
             "mode": "prod",
             "created_at": _TIMESTAMP,
@@ -466,7 +480,12 @@ class _PolicyApi:
                     response = httpx2.Response(500, json={"error": "create failed"})
                 else:
                     policy_id = f"new_{len(self.policies)}"
-                    self.policies[policy_id] = {"name": body["name"], "rules": body["rules"]}
+                    self.policies[policy_id] = {
+                        "name": body["name"],
+                        "rules": body["rules"],
+                        "event_selector_list": body.get("event_selector_list", DEFAULT_SELECTORS),
+                        "role_list": body.get("role_list", ["assistant"]),
+                    }
                     response = httpx2.Response(200, json=self._policy_json(policy_id, self.policies[policy_id]))
             elif path == "/api/condition/update":
                 condition = next(c for c in self.conditions if c["id"] == body["id"])
@@ -480,8 +499,13 @@ class _PolicyApi:
         return response
 
 
-def _policy(name: str, flagged: str) -> dict:
-    return {"name": name, "rules": [{"flagged_content": flagged}]}
+def _policy(name: str, flagged: str, selectors: list[dict] | None = None) -> dict:
+    return {
+        "name": name,
+        "rules": [{"flagged_content": flagged}],
+        "event_selector_list": list(EVENT_SELECTORS) if selectors is None else selectors,
+        "role_list": [] if selectors is None else ["assistant"],
+    }
 
 
 def _halo_condition(*policy_ids: str) -> dict:
@@ -510,8 +534,8 @@ def test_sync_replaces_its_own_policies_and_never_selects_a_deleted_one():
         {
             "name": "SQL injection",
             "rules": [{"flagged_content": "S2"}, {"allowed_content": "parameterized"}],
-            "content_type": "any",
-            "applies_to": "output",
+            "event_selector_list": list(EVENT_SELECTORS),
+            "role_list": [],
             "mode": "prod",
         },
     ) in api.writes
@@ -570,6 +594,15 @@ def test_a_dry_run_reports_the_plan_and_writes_nothing():
         plan = sync(api.client, "env_a", _SETS, dry_run=True)
     assert plan == SyncPlan({"Command injection": "p_cmd"}, {"SQL injection": "p_sql"}, ("Leaked secrets",))
     assert api.writes == []
+
+
+def test_a_policy_with_the_files_rules_but_the_default_events_is_replaced():
+    # The API's default selects no tool event, so such a policy never reads a tool call's arguments.
+    with _PolicyApi(
+        {"p_cmd": _policy("Command injection", "C", selectors=DEFAULT_SELECTORS)}, [_halo_condition("p_cmd")]
+    ) as api:
+        plan = sync(api.client, "env_a", _SETS, dry_run=True)
+    assert plan.replaced == {"Command injection": "p_cmd"} and not plan.reused
 
 
 @pytest.mark.parametrize(
