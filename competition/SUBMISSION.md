@@ -24,21 +24,20 @@ Python wrapper.
 The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
 `halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
 `Dataset` map or filter takes its cache name as its fingerprint, so `datasets` no longer pickles the callable to hash
-it. A
-packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
+it. A packed bake also gets a `bfd` packer (`halo/data/pipeline/best_fit_packing.py`) that computes TRL's bins with a
 bisect over free spaces and gathers each column once. Every baked row stays bit-identical: the row's digest check
 passed, and CPU tests compare the new rows with those of the code they replace.
 
 ## Result
 
 Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Gemma 4 26B A4B's
-tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Modal H200 host and does no GPU work. Each side ran 3
-interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
+tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200 container and does no GPU work.
+Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so there is no seed.
 
-- whole sample: 3,230,067.9 without, 6,126,919.6 with the change, gain 1.8968 (+89.68%).
+- whole sample: 3,745,558.1 without, 6,737,886.0 with the change, gain 1.7989 (+79.89%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches. The result was measured at 5c38ad71; the later
-commit 4fa6075c only moves the tokenizer and settings into the closure the map's cache key reads.
+Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
+this branch adds only `competition/` files on top of it.
 
 ## How to reproduce
 
@@ -47,7 +46,7 @@ python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenizati
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 35.7 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 30.2 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
