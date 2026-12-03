@@ -7,8 +7,8 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: opt-hf
 - Model: Qwen/Qwen3-4B-Instruct-2507
-- Category (optimization tracks): data-processing
-- Reference row (optimization tracks): qwen3-4b-data-processing-cpu16
+- Category (optimization tracks): tokenization
+- Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @shiran-yu
 - Branch of the public fork that holds the final code: opt-hf
@@ -30,12 +30,12 @@ passed, and CPU tests compare the new rows with those of the code they replace.
 
 ## Result
 
-Input rows per second over the row's whole packed text bake of the pinned FineWeb-Edu sample (`sample-10BT`), with
-Qwen3 4B Instruct 2507's tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200
+Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Qwen3 4B Instruct 2507's
+tokenizer. The row runs 16 map workers on 16 pinned CPUs of a Hugging Face Jobs H200
 container and does no GPU work. Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is
 deterministic, so there is no seed.
 
-- whole sample: 3,386.4 without, 4,870.4 with the change, gain 1.4382 (+43.82%).
+- whole sample: 3,834,340.1 without, 5,547,794.3 with the change, gain 1.4469 (+44.69%).
 
 Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e29565fe;
 this branch adds only `competition/` files on top of it.
@@ -43,16 +43,17 @@ this branch adds only `competition/` files on top of it.
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
 gemma4-26b-a4b dp 1.6855, tok 1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within
 noise); mistral-small-4 dp 1.3193, tok 1.3309; muse-glimmer-30b dp 1.3844, tok 1.4526; muse-spark-open dp 1.4275, tok
-1.2681; nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b tok 1.4469.
+1.2681; nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382. Every row's `result.json` and `compare.log`
+is in `competition/results/`.
 
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-cpu16
+python scripts/benchmarks/reference/compare.py measure qwen3-4b-tokenization-cpu16
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 36.7 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 33.5 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
@@ -65,7 +66,7 @@ reference its tests compare against.
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
 as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
-runs with the GIL released. The `bfd` packer's gain shows only in a packed bake such as this row's. Peak memory of a
+runs with the GIL released. The `bfd` packer runs only in a packed bake, which this row does not time. Peak memory of a
 bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
