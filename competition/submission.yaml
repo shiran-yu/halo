@@ -31,10 +31,10 @@ track: "opt-hf"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Text bakes tokenize on threaded Rust batch encoding into Arrow columns, with Arrow-side row filtering and a faster bfd packer"
+title: "Text bakes tokenize on threaded Rust batch encoding into Arrow columns, with Arrow-side row filtering"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Four changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
+description: "Three changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
   baked rows bit-identical. 1) A text-mode bake on the hf tokenizer backend tokenizes in one process:
   build_text_batch_processor (halo/data/pipeline/text_rows.py) splits 16,384-row batches across as many threads as the
   map would start workers, each encoding its share with the Rust tokenizer's encode_batch_fast, which skips the
@@ -45,11 +45,8 @@ description: "Four changes to Halo's dataset preparation (scripts/before_trainin
   (halo/data/preprocessed/tokenization.py). 2) The rows the tokenize map rejects are found from the input_ids and
   attention_mask Arrow columns (valid_token_rows, halo/data/pipeline/rejected_rows.py) instead of a filter map that
   decodes every row to Python lists. 3) A coordinated Dataset map or filter passes its cache name as new_fingerprint, so
-  datasets no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). 4) The bfd packer
-  (halo/data/pipeline/best_fit_packing.py) computes TRL's bins with a bisect over the open bins' free spaces and
-  gathers each column once, instead of TRL's segment tree and per-step Arrow copies; a table it does not handle
-  directly goes to TRL's _pack_bfd. CPU tests check the batch rows, the kept rows and the packed rows against the code
-  they replace."
+  datasets no longer pickles the callable to hash it (halo/data/pipeline/coordinated_map.py). CPU tests check
+  the batch rows and the kept rows against the code they replace."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -86,25 +83,25 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 3834340.1
-  value: 5547794.3
+  baseline: 2692951.0
+  value: 5195875.2
   seed: null
   conditions: 'reference row qwen3-4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.4469 (+44.69%): the geometric mean of the speedups of
+    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.9294 (+92.94%): the geometric mean of the speedups of
     the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat:
     inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head''s
-    warm-up launch: whole sample 42.6/33.5, 33.6. Seconds the head''s median saves in the clock and from launch to exit: whole
-    sample 8.4/9.1. The head''s warm-up launch in the clock over its measured median: whole sample 0.96. CPU seconds in the
-    clock per pinned CPU and second, the median base/head: whole sample 0.74/0.65 by process tree, 0.74/0.65 by cgroup.'
+    warm-up launch: whole sample 53.4/34.8, 33.6. Seconds the head''s median saves in the clock and from launch to exit: whole
+    sample 18.6/18.6. The head''s warm-up launch in the clock over its measured median: whole sample 0.93. CPU seconds in
+    the clock per pinned CPU and second, the median base/head: whole sample 0.51/0.54 by process tree, 0.51/0.54 by cgroup.'
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
   - label: whole sample
-    baseline: 3834340.1
-    value: 5547794.3
+    baseline: 2692951.0
+    value: 5195875.2
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -190,19 +187,18 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   public.ecr.aws/whitecircle/halo:hopper-1.3.0; its nvidia-smi lists an H200, compare.log). The row uses CPUs only, 16
   pinned CPUs of the 224 the container's nproc printed, so run.hardware is empty, as the FAQ asks for a CPU-only row.
   run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result records head
-  e29565fe; this branch adds only competition/ files on top of it. The change sits in Halo's use of Hugging Face
-  datasets, tokenizers and TRL's packer, which is what the opt-hf track covers. The same change on the other
-  preparation rows, measured the same way (gain; dp data-processing, tok tokenization): gemma4-26b-a4b dp 1.6855, tok
-  1.7989; gpt-oss-20b dp 1.4096, tok 1.5670; inkling2-small dp 1.4958, tok 1.0 (within noise); mistral-small-4 dp
-  1.3193, tok 1.3309; muse-glimmer-30b dp 1.3844, tok 1.4526; muse-spark-open dp 1.4275, tok 1.2681;
-  nemotron-3.5-lightning dp 1.2975, tok 1.3382; qwen3-4b dp 1.4382. Every row's result.json and compare.log is in
+  e7e4414b; outside competition/ this branch's files are identical to it. The change sits in Halo's use of Hugging Face
+  datasets and tokenizers, which is what the opt-hf track covers. The same change on the other
+  preparation rows, measured the same way (gain; dp data-processing, tok tokenization): gemma4-26b-a4b dp 1.7097, tok
+  1.9492; gpt-oss-20b dp 1.4544, tok 1.4372; inkling2-small dp 1.5618, tok 1.5268; mistral-small-4 dp 1.3234, tok
+  1.3157; muse-glimmer-30b dp 1.3880, tok 1.9366; muse-spark-open dp 1.3878, tok 1.4043; nemotron-3.5-lightning dp
+  1.3637, tok 1.3631; qwen3-4b dp 1.4668. Every row's result.json and compare.log is in
   competition/results/."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. The encoder threads share one process, so the gain depends on how much of the encode
-  the Rust tokenizer runs with the GIL released; building the rows between encode calls stays on one core. The bfd
-  packer runs only in a packed bake, which this row does not time. Peak memory of a bake was not measured. Training
-  steps are untouched: the change is in dataset preparation only."
+  the Rust tokenizer runs with the GIL released; building the rows between encode calls stays on one core. Peak memory
+  of a bake was not measured. Training steps are untouched: the change is in dataset preparation only."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
