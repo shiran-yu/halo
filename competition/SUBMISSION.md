@@ -36,7 +36,9 @@ Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake
 - whole sample: 2,664,146.4 without, 5,159,254.3 with the change, gain 1.9366 (+93.66%).
 
 Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e7e4414b;
-outside `competition/` this branch's files are identical to it.
+outside `competition/` this branch's files are identical to it. An earlier job on the same flavor measured this row's
+code, unchanged since our earlier head e29565fe, at gain 1.4526 (commit 6b78763a of this branch,
+`competition/results/`): the rates vary between containers.
 
 The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
 gemma4-26b-a4b dp 1.7097, tok 1.9492; gpt-oss-20b dp 1.4544, tok 1.4372; inkling2-small dp 1.5618, tok 1.5268;
