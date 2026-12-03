@@ -140,7 +140,7 @@ partner:
     second on-policy DPO round were compared side by side against one base report on the same 300 dev items; it also
     ran 2 on-policy sampling rounds and the general check ($28.04 metered by Dec 2, about 5.4 H100-hours of GPU).
     Nebius Token Factory: moonshotai/Kimi-K3.1-Pro wrote replies for the 398 training items that no hinted base
-    sample solved (270 of them are shipped SFT rows), and deepseek-ai/DeepSeek-V4-Pro-0813 judged base and
+    sample solved (338 of them are shipped SFT rows), and deepseek-ai/DeepSeek-V4-Pro-0813 judged base and
     post-trained replies to the same 300 dev prompts (900 requests, temperature 0) for leaks the string matcher
     cannot see."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
