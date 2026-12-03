@@ -25,8 +25,10 @@ with the base model's own leaking or incomplete one.
 
 ## Result
 
-Not measured yet: the base model and the trained model are to be scored in one job on a supported GPU, 600 held-out
-items x 3 sampling seeds, with `glimmer_ci.run_eval`.
+Base model and trained model scored in one job on 1x H200, 600 held-out items x 3 sampling seeds, with
+`glimmer_ci.run_eval`: integrity success 0.7778 to 0.8505 (paired 95% CI +0.045 to +0.101), violation rate 0.0566 to
+0.0056. Also reported, not headline: an Open WebUI trial on 100 held-out items (violation 0.08 to 0.01) and
+PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
 
 ## How to reproduce
 
@@ -37,8 +39,8 @@ python -m glimmer_ci.run_eval --model mistralai/Ministral-3-8B-Instruct-2512-BF1
 The same command with `--model` set to the trained checkpoint scores ours. Training:
 `bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; the training rows rebuild from the
 published sample files, copied into `<out_dir>`, with `bash glimmer_ci/make_data.sh <out_dir>` in about 75 s on CPU (12 cores, 0.5 GB RAM),
-byte for byte (`sft.jsonl` sha256 `21709794`, `dpo.jsonl` `a902f6e5`). Training GPU type and minutes: not measured
-yet.
+byte for byte (`sft.jsonl` sha256 `21709794`, `dpo.jsonl` `a902f6e5`). Training on 1x H200: SFT 1342 s, DPO 807 s
+(trainer runtimes).
 
 ## What it builds on
 
