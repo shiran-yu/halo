@@ -43,7 +43,7 @@ code, unchanged since our earlier head e29565fe, at gain 1.5670 (commit 877cc763
 The seven rows we enter, one per track, were each measured in three containers at e7e4414b. Each manifest enters the
 run with the median gain, a rule we fixed before the two reruns, and `competition/results/<row>/runs/` holds all three
 runs. This row: gain 1.4372 (job 6b11f084, entered), 1.4257 (6b12026d) and 1.5105 (6b12072f). One row's gain moves by
-as much as 0.47 between containers on the same code.
+as much as 0.48 between containers on the same code.
 
 Every preparation row, measured the same way (gain; dp data-processing, tok tokenization; for an entered row the median
 of three runs and the range): gemma4-26b-a4b dp 1.7097, tok 1.8051 (1.7523 to 1.9492); gpt-oss-20b dp 1.4544, tok
