@@ -1,0 +1,496 @@
+✓ Initialized. View run at 
+https://modal.com/apps/shiran-s-yu/main/ap-0OmyXX8PjP9sIEXbufjoEH
+Building image im-6LTdvKzv8DbGHo9R0bTty2
+
+=> Step 0: FROM base
+
+=> Step 1: COPY . /
+Saving image...
+Image saved, took 4.65s
+
+Built image im-6LTdvKzv8DbGHo9R0bTty2 in 8.29s
+
+
+✓ Created objects.
+├── ✓ Uploaded /home/shiran/code/comps/halo/src/modal_tokenizer_variants.py
+├── ✓ Uploaded /home/shiran/code/comps/halo/halo-private
+└── ✓ Created Function variants.
+
+[1AFetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+[1AFetching 7 files:  57%|█████▋    | 4/7 [00:00<00:00, 39.63it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 20.01it/s]
+[INFO|configuration_utils.py:1037] 2026-12-02 13:24:42,152 >> loading configuration file config.json from cache at /tmp/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-02 13:24:42,157 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[INFO|configuration_utils.py:1035] 2026-12-02 13:24:44,267 >> loading configuration file /tmp/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-02 13:24:44,269 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+{
+ "params": {
+  "AutoTokenizer(hub id).backend": {
+   "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false
+   },
+   "pre_tokenizer": {
+    "type": "Sequence",
+    "pretokenizers": [
+     {
+      "type": "Split",
+      "pattern": {
+       "Regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+"
+      },
+      "behavior": "Isolated",
+      "invert": false
+     },
+     {
+      "type": "ByteLevel",
+      "add_prefix_space": false,
+      "trim_offsets": true,
+      "use_regex": false
+     }
+    ]
+   },
+   "normalizer": {
+    "type": "NFC"
+   },
+   "repr": "BPE(dropout=None, unk_token=None, continuing_subword_prefix=\"\", end_of_word_suffix=\"\", fuse_unk=False, byte_fallback=False, ignore_merges=False, vocab={\"!\":0, \"\"\":1, \"#\":2, \"$\":3, \"%\":4, \"&\":5, \"'\":6, \"(\":7, \")\":8, \"*\":9, \"+\":10, \",\":11, \"-\":12, \".\":13, \"/\":14, \"0\":15, \"1\":16, \"2\":17, \"3\":18, \"4\":19"
+  },
+  "halo load_tokenizer(snapshot).backend": {
+   "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false
+   },
+   "pre_tokenizer": {
+    "type": "Sequence",
+    "pretokenizers": [
+     {
+      "type": "Split",
+      "pattern": {
+       "Regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+"
+      },
+      "behavior": "Isolated",
+      "invert": false
+     },
+     {
+      "type": "ByteLevel",
+      "add_prefix_space": false,
+      "trim_offsets": true,
+      "use_regex": false
+     }
+    ]
+   },
+   "normalizer": {
+    "type": "NFC"
+   },
+   "repr": "BPE(dropout=None, unk_token=None, continuing_subword_prefix=\"\", end_of_word_suffix=\"\", fuse_unk=False, byte_fallback=False, ignore_merges=False, vocab={\"!\":0, \"\"\":1, \"#\":2, \"$\":3, \"%\":4, \"&\":5, \"'\":6, \"(\":7, \")\":8, \"*\":9, \"+\":10, \",\":11, \"-\":12, \".\":13, \"/\":14, \"0\":15, \"1\":16, \"2\":17, \"3\":18, \"4\":19"
+  },
+  "pickle round trip of hub tokenizer": {
+   "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false
+   },
+   "pre_tokenizer": {
+    "type": "Sequence",
+    "pretokenizers": [
+     {
+      "type": "Split",
+      "pattern": {
+       "Regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+"
+      },
+      "behavior": "Isolated",
+      "invert": false
+     },
+     {
+      "type": "ByteLevel",
+      "add_prefix_space": false,
+      "trim_offsets": true,
+      "use_regex": false
+     }
+    ]
+   },
+   "normalizer": {
+    "type": "NFC"
+   },
+   "repr": "BPE(dropout=None, unk_token=None, continuing_subword_prefix=\"\", end_of_word_suffix=\"\", fuse_unk=False, byte_fallback=False, ignore_merges=False, vocab={\"!\":0, \"\"\":1, \"#\":2, \"$\":3, \"%\":4, \"&\":5, \"'\":6, \"(\":7, \")\":8, \"*\":9, \"+\":10, \",\":11, \"-\":12, \".\":13, \"/\":14, \"0\":15, \"1\":16, \"2\":17, \"3\":18, \"4\":19"
+  },
+  "Tokenizer.from_file(tokenizer.json)": {
+   "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false
+   },
+   "pre_tokenizer": {
+    "type": "Sequence",
+    "pretokenizers": [
+     {
+      "type": "Split",
+      "pattern": {
+       "Regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+"
+      },
+      "behavior": "Isolated",
+      "invert": false
+     },
+     {
+      "type": "ByteLevel",
+      "add_prefix_space": false,
+      "trim_offsets": false,
+      "use_regex": false
+     }
+    ]
+   },
+   "normalizer": {
+    "type": "NFC"
+   },
+   "repr": "BPE(dropout=None, unk_token=None, continuing_subword_prefix=\"\", end_of_word_suffix=\"\", fuse_unk=False, byte_fallback=False, ignore_merges=False, vocab={\"!\":0, \"\"\":1, \"#\":2, \"$\":3, \"%\":4, \"&\":5, \"'\":6, \"(\":7, \")\":8, \"*\":9, \"+\":10, \",\":11, \"-\":12, \".\":13, \"/\":14, \"0\":15, \"1\":16, \"2\":17, \"3\":18, \"4\":19"
+  },
+  "Tokenizer.from_str(hub backend.to_str())": {
+   "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false
+   },
+   "pre_tokenizer": {
+    "type": "Sequence",
+    "pretokenizers": [
+     {
+      "type": "Split",
+      "pattern": {
+       "Regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+"
+      },
+      "behavior": "Isolated",
+      "invert": false
+     },
+     {
+      "type": "ByteLevel",
+      "add_prefix_space": false,
+      "trim_offsets": true,
+      "use_regex": false
+     }
+    ]
+   },
+   "normalizer": {
+    "type": "NFC"
+   },
+   "repr": "BPE(dropout=None, unk_token=None, continuing_subword_prefix=\"\", end_of_word_suffix=\"\", fuse_unk=False, byte_fallback=False, ignore_merges=False, vocab={\"!\":0, \"\"\":1, \"#\":2, \"$\":3, \"%\":4, \"&\":5, \"'\":6, \"(\":7, \")\":8, \"*\":9, \"+\":10, \",\":11, \"-\":12, \".\":13, \"/\":14, \"0\":15, \"1\":16, \"2\":17, \"3\":18, \"4\":19"
+  }
+ },
+ "results": [
+  {
+   "variant": "AutoTokenizer(hub id).backend",
+   "mode": "serial",
+   "seconds": 47.46,
+   "cpu_seconds": 46.7,
+   "tokens": 20642731
+  },
+  {
+   "variant": "AutoTokenizer(hub id).backend",
+   "mode": "threads x16",
+   "seconds": 3.5,
+   "cpu_seconds": 43.3,
+   "tokens": 20642731
+  },
+  {
+   "variant": "halo load_tokenizer(snapshot).backend",
+   "mode": "serial",
+   "seconds": 45.13,
+   "cpu_seconds": 45.4,
+   "tokens": 20642731
+  },
+  {
+   "variant": "halo load_tokenizer(snapshot).backend",
+   "mode": "threads x16",
+   "seconds": 2.88,
+   "cpu_seconds": 39.7,
+   "tokens": 20642731
+  },
+  {
+   "variant": "pickle round trip of hub tokenizer",
+   "mode": "serial",
+   "seconds": 47.74,
+   "cpu_seconds": 47.0,
+   "tokens": 20642731
+  },
+  {
+   "variant": "pickle round trip of hub tokenizer",
+   "mode": "threads x16",
+   "seconds": 2.86,
+   "cpu_seconds": 40.3,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_file(tokenizer.json)",
+   "mode": "serial",
+   "seconds": 47.99,
+   "cpu_seconds": 47.4,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_file(tokenizer.json)",
+   "mode": "threads x16",
+   "seconds": 2.89,
+   "cpu_seconds": 39.9,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_str(hub backend.to_str())",
+   "mode": "serial",
+   "seconds": 45.18,
+   "cpu_seconds": 44.7,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_str(hub backend.to_str())",
+   "mode": "threads x16",
+   "seconds": 2.98,
+   "cpu_seconds": 41.1,
+   "tokens": 20642731
+  },
+  {
+   "variant": "AutoTokenizer(hub id).backend",
+   "mode": "serial",
+   "seconds": 45.75,
+   "cpu_seconds": 45.1,
+   "tokens": 20642731
+  },
+  {
+   "variant": "AutoTokenizer(hub id).backend",
+   "mode": "threads x16",
+   "seconds": 2.84,
+   "cpu_seconds": 39.1,
+   "tokens": 20642731
+  },
+  {
+   "variant": "halo load_tokenizer(snapshot).backend",
+   "mode": "serial",
+   "seconds": 45.62,
+   "cpu_seconds": 45.1,
+   "tokens": 20642731
+  },
+  {
+   "variant": "halo load_tokenizer(snapshot).backend",
+   "mode": "threads x16",
+   "seconds": 2.89,
+   "cpu_seconds": 40.2,
+   "tokens": 20642731
+  },
+  {
+   "variant": "pickle round trip of hub tokenizer",
+   "mode": "serial",
+   "seconds": 43.39,
+   "cpu_seconds": 42.7,
+   "tokens": 20642731
+  },
+  {
+   "variant": "pickle round trip of hub tokenizer",
+   "mode": "threads x16",
+   "seconds": 2.84,
+   "cpu_seconds": 38.5,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_file(tokenizer.json)",
+   "mode": "serial",
+   "seconds": 45.29,
+   "cpu_seconds": 44.8,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_file(tokenizer.json)",
+   "mode": "threads x16",
+   "seconds": 2.78,
+   "cpu_seconds": 38.9,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_str(hub backend.to_str())",
+   "mode": "serial",
+   "seconds": 46.53,
+   "cpu_seconds": 45.8,
+   "tokens": 20642731
+  },
+  {
+   "variant": "Tokenizer.from_str(hub backend.to_str())",
+   "mode": "threads x16",
+   "seconds": 2.98,
+   "cpu_seconds": 41.9,
+   "tokens": 20642731
+  }
+ ],
+ "rows": 20000,
+ "hub_class": "Qwen2Tokenizer",
+ "halo_class": "Qwen2Tokenizer"
+}
+Stopping app - local entrypoint completed.
+Runner terminated.
+✓ App completed. View run at 
+https://modal.com/apps/shiran-s-yu/main/ap-0OmyXX8PjP9sIEXbufjoEH
+exit=0

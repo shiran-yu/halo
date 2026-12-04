@@ -19,7 +19,7 @@ A text-mode bake on the `hf` tokenizer backend now tokenizes in one process. `bu
 (`halo/data/pipeline/text_rows.py`) splits 16,384-row batches across as many threads as the map would start workers,
 each encoding its share with the Rust tokenizer's `encode_batch_fast`, and builds `input_ids` and `attention_mask` as
 Arrow list columns. Before, every map worker unpickled its own tokenizer and encoded one row at a time through the
-Python wrapper.
+Python wrapper. The development runs that showed where the time went are in `competition/development_benchmarks/`.
 
 The rows the tokenize map rejects are now found from those Arrow columns (`valid_token_rows`,
 `halo/data/pipeline/rejected_rows.py`), not by a filter map that decodes every row to Python lists. A coordinated
@@ -42,8 +42,8 @@ code, unchanged since our earlier head e29565fe, at gain 1.3382 (commit 11688474
 
 The seven rows we enter, one per track, were each measured in three containers at e7e4414b. Each manifest enters the
 run with the median gain (below the first run's on four of the seven rows, above it on one), and `competition/results/<row>/runs/` holds all three
-runs. This row: gain 1.3631 (job 6b11f26c, entered), 1.3444 (6b12026e) and 1.3823 (6b1208bd). One row's gain moves by
-as much as 0.48 between containers on the same code.
+runs. This row: gain 1.3631 (job 6b11f26c, entered), 1.3444 (6b12026e) and 1.3823 (6b1208bd). Across those 21 runs,
+one row's gain moved by as much as 0.48 between containers.
 
 Every preparation row, measured the same way (gain; dp data-processing, tok tokenization; for an entered row the median
 of three runs and the range): gemma4-26b-a4b dp 1.7097, tok 1.8051 (1.7523 to 1.9492); gpt-oss-20b dp 1.4544, tok
@@ -70,10 +70,12 @@ Nothing outside Halo and its pinned dependencies.
 
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
-as before. gigatoken encodes faster than `encode_batch_fast`: on our own PC (8 of 12 CPUs) it gave the same ids with
-the tokenizers of all seven rows we enter and encoded the sample's first 12,000 documents 2.02 to 5.44 times as fast
-(median of five fresh processes per encoder; script and log in `competition/encoder_comparison/`). The rows pin
-`tokenizer_backend: hf`, and we did not route that setting through gigatoken; a bake on gigatoken was not measured.
+as before. gigatoken encodes faster than `encode_batch_fast`: on our own PC (8 of 12 CPUs, `TOKENIZERS_PARALLELISM=false`
+as Halo sets it) it gave the same ids with the tokenizers of all seven rows we enter and encoded the sample's first
+12,000 documents 1.79 to 4.82 times as fast (median of five fresh processes per encoder; script and log in
+`competition/encoder_comparison/`). The kit's note on gpt-oss-20b-tokenization-cpu16 says a bake on the gigatoken
+backend, which encodes one row at a time in the map, was not faster than hf. The rows pin `tokenizer_backend: hf`, so
+we did not put gigatoken behind the batched path; such a path could beat ours, and we neither built nor measured it.
 The encoder threads share one process, so the gain should depend on how much of the encode the Rust tokenizer
 runs with the GIL released (not measured). Peak memory of a bake was not measured. Training steps are untouched.
 
