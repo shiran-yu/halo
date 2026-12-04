@@ -83,25 +83,25 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 2692951.0
-  value: 5195875.2
+  baseline: 3496782.6
+  value: 5387537.3
   seed: null
   conditions: 'reference row qwen3-4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.9294 (+92.94%): the geometric mean of the speedups of
+    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.5407 (+54.07%): the geometric mean of the speedups of
     the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat:
     inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head''s
-    warm-up launch: whole sample 53.4/34.8, 33.6. Seconds the head''s median saves in the clock and from launch to exit: whole
-    sample 18.6/18.6. The head''s warm-up launch in the clock over its measured median: whole sample 0.93. CPU seconds in
-    the clock per pinned CPU and second, the median base/head: whole sample 0.51/0.54 by process tree, 0.51/0.54 by cgroup.'
+    warm-up launch: whole sample 47.0/36.3, 38.1. Seconds the head''s median saves in the clock and from launch to exit: whole
+    sample 10.4/10.7. The head''s warm-up launch in the clock over its measured median: whole sample 1.08. CPU seconds in
+    the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.66 by process tree, 0.72/0.66 by cgroup.'
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
   - label: whole sample
-    baseline: 2692951.0
-    value: 5195875.2
+    baseline: 3496782.6
+    value: 5387537.3
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -190,12 +190,17 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   e7e4414b; outside competition/ this branch's files are identical to it. An earlier job on the same flavor measured
   this row's code, unchanged since our earlier head e29565fe, at gain 1.4469 (commit 7de80517 of this branch,
   competition/results/): the rates vary between containers. The change sits in Halo's use of Hugging Face
-  datasets and tokenizers, which is what the opt-hf track covers. The same change on the other
-  preparation rows, measured the same way (gain; dp data-processing, tok tokenization): gemma4-26b-a4b dp 1.7097, tok
-  1.9492; gpt-oss-20b dp 1.4544, tok 1.4372; inkling2-small dp 1.5618, tok 1.5268; mistral-small-4 dp 1.3234, tok
-  1.3157; muse-glimmer-30b dp 1.3880, tok 1.9366; muse-spark-open dp 1.3878, tok 1.4043; nemotron-3.5-lightning dp
-  1.3637, tok 1.3631; qwen3-4b dp 1.4668. Every row's result.json and compare.log is in
-  competition/results/."
+  datasets and tokenizers, which is what the opt-hf track covers. The seven rows we enter, one per track, were each
+  measured in three containers at e7e4414b; each manifest enters the run with the median gain, a rule we fixed before
+  the two reruns, and competition/results/<row>/runs/ holds all three runs. This row: gain 1.9294 (job
+  6b11f26beac0109646acc72d), 1.4934 (6b1200e3eac0109646acd7d4) and 1.5407 (6b12058feac0109646acdd90, entered). One
+  row's gain moves by as much as 0.47 between containers on the same code. Every preparation row, measured the same way
+  (gain; dp data-processing, tok tokenization; for an entered row the median of three runs and the range):
+  gemma4-26b-a4b dp 1.7097, tok 1.8051 (1.7523 to 1.9492); gpt-oss-20b dp 1.4544, tok 1.4372 (1.4257 to 1.5105);
+  inkling2-small dp 1.4095 (1.2461 to 1.5618), tok 1.5268; mistral-small-4 dp 1.3234, tok 1.3709 (1.3157 to 1.3875);
+  muse-glimmer-30b dp 1.3880, tok 1.4842 (1.4590 to 1.9366); muse-spark-open dp 1.3878, tok 1.4043;
+  nemotron-3.5-lightning dp 1.3637, tok 1.3631 (1.3444 to 1.3823); qwen3-4b dp 1.4668, tok 1.5407 (1.4934 to 1.9294).
+  Every row's result.json and compare.log is in competition/results/."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. The encoder threads share one process, so the gain depends on how much of the encode
