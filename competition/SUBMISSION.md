@@ -78,7 +78,8 @@ tokenizer whose truncation, padding or special-token splitting differs from its 
 is checked against the tokenizer only on a fixed probe set; on the kit's rows the batch digests matched the base's on
 every repeat. Without gigatoken, or with `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with `encode_batch_fast`.
 `compare.log` does not show which encoder a launch used; the `Dockerfile` installs the `gigatoken` extra into the Halo
-image. The data-processing row, measured once the same way at head 8e9c538a, gains a little less on this model: 3,384.0
+image. gigatoken sizes its thread pool to the CPUs the process may use, not to the worker count; a worker count of 1
+runs it on one thread. The data-processing row, measured once the same way at head 8e9c538a, gains a little less on this model: 3,384.0
 to 11,184.4 rows/s, gain 3.3051 against a median of 3.6928 for this row there. Its result.json and log are in
 `artifacts`. Peak memory of a bake was not measured. Training steps are untouched.
 
