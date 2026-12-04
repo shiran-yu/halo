@@ -51,7 +51,8 @@ encode and the Arrow-format read (head e7e4414b) gained 1.4095 on this row, the 
 The seven rows we enter, one per track, gained 3.4931 to 6.4044 at 41a1b4a5, one run each (`competition/results/`).
 The manifest's `notes` list every row's gain, the runs of head 8e9c538a, which lacks only the Arrow-format read
 (`competition/ablations/without-arrow-read-<row>/`, three containers per entered row), and the in-job ablation of that
-read (`competition/ablations/arrow-read-<row>/`), which gained 1.2678 on this row, outside a noise margin of 0.1065.
+read (`competition/ablations/arrow-read-<row>/`). On this row that read alone gained 1.2678, outside a noise margin
+of 0.1065.
 
 ## How to reproduce
 
