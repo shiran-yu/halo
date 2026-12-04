@@ -194,7 +194,7 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   measured in three containers at e7e4414b; each manifest enters the run with the median gain, a rule we fixed before
   the two reruns, and competition/results/<row>/runs/ holds all three runs. This row: gain 1.9492 (job
   6b11f0839a452457e1864362), 1.7523 (6b11ff42eac0109646acd5f4) and 1.8051 (6b1203e69a452457e18656f2, entered). One
-  row's gain moves by as much as 0.47 between containers on the same code. Every preparation row, measured the same way
+  row's gain moves by as much as 0.48 between containers on the same code. Every preparation row, measured the same way
   (gain; dp data-processing, tok tokenization; for an entered row the median of three runs and the range):
   gemma4-26b-a4b dp 1.7097, tok 1.8051 (1.7523 to 1.9492); gpt-oss-20b dp 1.4544, tok 1.4372 (1.4257 to 1.5105);
   inkling2-small dp 1.4095 (1.2461 to 1.5618), tok 1.5268; mistral-small-4 dp 1.3234, tok 1.3709 (1.3157 to 1.3875);
