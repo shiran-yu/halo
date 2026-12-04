@@ -4,8 +4,7 @@
 
 Encodes the qwen3-4b row's 100k-row fineweb sample with Qwen3's Rust tokenizer the way build_text_batch_processor does
 (no special tokens, cut to max_length - 1, EOS appended) and reports seconds and CPU seconds per variant, plus lscpu.
-Not an official measurement. Run: keyfob run modal-token-id=MODAL_TOKEN_ID modal-token-secret=MODAL_TOKEN_SECRET --
-.venv/bin/modal run src/modal_encode_bench.py --gpu none|H100
+Not an official measurement. Run: modal run modal_encode_bench.py --gpu none|H100
 """
 
 import os
