@@ -1,0 +1,142 @@
+✓ Initialized. View run at 
+https://modal.com/apps/shiran-s-yu/main/ap-IAJbGcDT9tmeM3T00ykzq0
+✓ Created objects.
+├── ✓ Uploaded /home/shiran/code/comps/halo/src/modal_encode_bench.py
+├── ✓ Created Function bench_h100.
+└── ✓ Created Function bench_cpu.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+CPU(s):              34
+Model name:          unknown
+Thread(s) per core:  1
+Core(s) per socket:  34
+Socket(s):           1
+CPU CORE SOCKET NODE
+  0    0      0    0
+  1    1      0    0
+  2    2      0    0
+  3    3      0    0
+  4    4      0    0
+  5    5      0    0
+  6    6      0    0
+  7    7      0    0
+  8    8      0    0
+  9    9      0    0
+ 10   10      0    0
+ 11   11      0    0
+ 12   12      0    0
+ 13   13      0    0
+ 14   14      0    0
+ 15   15      0    0
+{
+ "gpu": "H100",
+ "affinity": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15
+ ],
+ "results": [
+  {
+   "variant": "M2 threads x16 (Halo default: serial Rust per thread)",
+   "seconds": 12.97,
+   "cpu_seconds": 167.3,
+   "busy_cores": 12.9,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, inherited tokenizer",
+   "seconds": 10.67,
+   "cpu_seconds": 142.7,
+   "busy_cores": 13.4,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, unpickled tokenizer per worker",
+   "seconds": 18.32,
+   "cpu_seconds": 272.4,
+   "busy_cores": 14.9,
+   "tokens": 90590358
+  },
+  {
+   "variant": "base-like: fork pool x16, wrapper row by row",
+   "seconds": 11.98,
+   "cpu_seconds": 163.0,
+   "busy_cores": 13.6,
+   "tokens": 90590358
+  },
+  {
+   "variant": "M2 threads x16 (Halo default: serial Rust per thread)",
+   "seconds": 12.61,
+   "cpu_seconds": 167.9,
+   "busy_cores": 13.3,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, inherited tokenizer",
+   "seconds": 12.23,
+   "cpu_seconds": 153.3,
+   "busy_cores": 12.5,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, unpickled tokenizer per worker",
+   "seconds": 18.73,
+   "cpu_seconds": 272.4,
+   "busy_cores": 14.5,
+   "tokens": 90590358
+  },
+  {
+   "variant": "base-like: fork pool x16, wrapper row by row",
+   "seconds": 12.23,
+   "cpu_seconds": 165.6,
+   "busy_cores": 13.5,
+   "tokens": 90590358
+  },
+  {
+   "variant": "M2 threads x16 (Halo default: serial Rust per thread)",
+   "seconds": 12.55,
+   "cpu_seconds": 167.7,
+   "busy_cores": 13.4,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, inherited tokenizer",
+   "seconds": 13.27,
+   "cpu_seconds": 163.5,
+   "busy_cores": 12.3,
+   "tokens": 90590358
+  },
+  {
+   "variant": "fork pool x16, unpickled tokenizer per worker",
+   "seconds": 18.33,
+   "cpu_seconds": 268.8,
+   "busy_cores": 14.7,
+   "tokens": 90590358
+  },
+  {
+   "variant": "base-like: fork pool x16, wrapper row by row",
+   "seconds": 12.51,
+   "cpu_seconds": 166.3,
+   "busy_cores": 13.3,
+   "tokens": 90590358
+  }
+ ],
+ "rows": 100000
+}
+Stopping app - local entrypoint completed.
+Runner terminated.
+✓ App completed. View run at 
+https://modal.com/apps/shiran-s-yu/main/ap-IAJbGcDT9tmeM3T00ykzq0
+exit=0
