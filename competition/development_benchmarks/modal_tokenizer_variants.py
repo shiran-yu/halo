@@ -2,8 +2,7 @@
 # Development benchmark, kept as run (ruff-formatted only); see README.md.
 """Why does the real head encode at ~2.8 us/token when the bench's M2 encoded at ~1.6? CPU cost of Qwen3's Rust encode
 per tokenizer construction, serial and on 16 threads, on 20k rows of the qwen3 row's sample (H100 container, CPUs
-0-15). Not an official measurement. Run: keyfob run modal-token-id=MODAL_TOKEN_ID modal-token-secret=MODAL_TOKEN_SECRET
--- .venv/bin/modal run src/modal_tokenizer_variants.py
+0-15). Not an official measurement. Run: HALO_CHECKOUT=<a Halo checkout> modal run modal_tokenizer_variants.py
 """
 
 import os
@@ -13,7 +12,7 @@ os.environ.setdefault("MODAL_IMAGE_BUILDER_VERSION", "2025.06")
 import modal
 
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
-CHECKOUT = "/home/shiran/code/comps/halo/halo-private"
+CHECKOUT = os.environ["HALO_CHECKOUT"]  # local Halo checkout to mount (a fixed local path when it ran)
 SAMPLE = (
     "/mnt/halo/reference/qwen3-4b-tokenization-cpu16/data/samples/"
     "HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet"
