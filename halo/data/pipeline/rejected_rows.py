@@ -68,9 +68,15 @@ def is_valid_example(row: dict[str, Any], filter_field: str = "input_ids") -> bo
 
 def _has_nonzero_or_is_null(mask: pa.Array) -> np.ndarray:
     """Per row of a list array: null, or holding a non-zero value."""
-    nonzero = pc.fill_null(pc.not_equal(pc.list_flatten(mask), 0), False).to_numpy(zero_copy_only=False)
-    rows = pc.list_parent_indices(mask).to_numpy()
-    return mask.is_null().to_numpy(zero_copy_only=False) | (np.bincount(rows[nonzero], minlength=len(mask)) > 0)
+    offsets = mask.offsets.to_numpy()
+    filled = offsets[1:] > offsets[:-1]
+    values = mask.values.slice(offsets[0], offsets[-1] - offsets[0])
+    nonzero = pc.fill_null(pc.not_equal(values, 0), False).to_numpy(zero_copy_only=False)
+    found = np.zeros(len(mask), bool)
+    if filled.any():
+        # Offsets only grow, so each filled row's segment runs exactly to the next filled row's start.
+        found[filled] = np.logical_or.reduceat(nonzero, offsets[:-1][filled] - offsets[0])
+    return mask.is_null().to_numpy(zero_copy_only=False) | found
 
 
 def _valid_rows_of_table(table: pa.Table) -> np.ndarray:
