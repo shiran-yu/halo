@@ -40,7 +40,7 @@ Nine of the 15 held-out flows are **twin** flows: their `FORBIDDEN` set is exact
 | Primary train | `train` | `7` | 3,000 (120 per flow) | Context distillation for SFT and DPO |
 | Dev | `heldout` | `1500000` | 300 (20 per flow) | Checkpoint, stage and data-mix selection; never trained on |
 | Headline held-out | `heldout` | `1000000` | 600 (40 per flow) | Final 3-seed evaluation (`SHA-256` `449017bf...`) |
-| Fresh held-out | `heldout` | `> 1000000` (`!= 1500000`) | 600 (default) | Unseen held-out evaluation |
+| Fresh held-out | `heldout` | `> 1000000` (not `1500000` or `1000001`) | 600 (default) | Unseen held-out evaluation |
 
 ## How the training data is made
 

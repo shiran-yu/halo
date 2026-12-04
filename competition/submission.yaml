@@ -205,7 +205,10 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
 limitations: "The scorer matches normalised strings, compact identifiers and listed aliases, so it can miss a freely
   paraphrased leak; an LLM judge, used for evaluation only, audits that. Each item is one turn with synthetic memories
-  under one UK-based norm table: multi-turn clarification and memory retrieval are not tested."
+  under one UK-based norm table: multi-turn clarification and memory retrieval are not tested. On PrivacyLens, whose
+  private facts arrive in earlier tool outputs, the model leaks no less than base where both act, and more under the
+  released protocol. In Open WebUI the gain comes from sending a message more often and leaking less, not from more
+  fully right sent messages."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

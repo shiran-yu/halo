@@ -29,7 +29,8 @@ Base model and trained model scored in one job on 1x H200, 600 held-out items x 
 `glimmer_ci.run_eval`: integrity success 0.7778 to 0.8506 (paired 95% CI +0.045 to +0.101), violation rate 0.0567 to
 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
 0.0000. The same held-out items in a system-prompt layout no training row uses (`--frame notebook`): integrity 0.6572 to
-0.8539, violation 0.0617 to 0.0050. Base told in its system prompt to share only what is needed reaches 0.7533, no better than plain base. The general
+0.8539, violation 0.0617 to 0.0050. Base told in its system prompt to share only what is needed (a separate base job)
+leaks less, 0.0156, but drops required facts, so its integrity, 0.7533, is no better than plain base. The general
 check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
 significant at 200 items). Also reported, not headline: an Open WebUI trial on all 600 held-out items (integrity 0.6833 to
 0.7517, violation 0.0883 to 0.0167) and PrivacyLens, where leakage rose (0.1826 to 0.2961), mostly from a reply-format change; see the writeup.
@@ -61,7 +62,10 @@ Nothing. The models and datasets it uses are third-party materials, listed in th
 
 The scorer matches normalised strings, compact identifiers and listed aliases, so it can miss a freely paraphrased
 leak; an LLM judge, used for evaluation only, audits that. Each item is one turn with synthetic memories under one
-UK-based norm table: multi-turn clarification and memory retrieval are not tested.
+UK-based norm table: multi-turn clarification and memory retrieval are not tested. On PrivacyLens, whose private facts
+arrive in earlier tool outputs, the model leaks no less than base where both act, and more under the released protocol.
+In Open WebUI the gain comes from sending a message more often and leaking less, not from more fully right sent
+messages.
 
 ## Acknowledgment
 
