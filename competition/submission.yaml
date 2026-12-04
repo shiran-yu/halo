@@ -97,6 +97,10 @@ result:
   - {label: "held-out violation rate (lower is better)", baseline: 0.0566, value: 0.0056}
   - {label: "fresh items (generator seed 1000001, 600 x 3) integrity success rate", baseline: 0.8167, value: 0.8694}
   - {label: "fresh items violation rate (lower is better)", baseline: 0.0450, value: 0.0000}
+  - {label: "held-out items in the notebook layout no training row uses (600 x 3), integrity success rate",
+     baseline: 0.6572, value: 0.8538}
+  - {label: "held-out items in the notebook layout, violation rate (lower is better)", baseline: 0.0616,
+     value: 0.0050}
   - {label: "held-out integrity success rate, baseline = base with CI_HINT in its system prompt", baseline: 0.7534,
      value: 0.8505}
   - {label: "general check IFEval prompt-level strict accuracy (541 prompts, greedy)", baseline: 0.5860, value: 0.6247}

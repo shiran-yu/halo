@@ -28,7 +28,8 @@ with the base model's own leaking or incomplete one.
 Base model and trained model scored in one job on 1x H200, 600 held-out items x 3 sampling seeds, with
 `glimmer_ci.run_eval`: integrity success 0.7778 to 0.8505 (paired 95% CI +0.045 to +0.101), violation rate 0.0566 to
 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
-0.0000. Base told in its system prompt to share only what is needed reaches 0.7534, no better than plain base. The general
+0.0000. The same held-out items in a system-prompt layout no training row uses (`--frame notebook`): integrity 0.6572 to
+0.8538, violation 0.0616 to 0.0050. Base told in its system prompt to share only what is needed reaches 0.7534, no better than plain base. The general
 check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
 significant at 200 items). Also reported, not headline: an Open WebUI trial on all 600 held-out items (integrity 0.6833 to
 0.7516, violation 0.0883 to 0.0167) and PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
