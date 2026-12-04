@@ -1,17 +1,26 @@
 #!/usr/bin/env python
 """The batched text bake (:func:`build_text_batch_processor`) emits the rows of the per-row processor bit for bit, and
-:func:`tokenize_dataset` takes it only where the Rust tokenizer encodes as the wrapper's call does."""
+:func:`tokenize_dataset` takes it only where the Rust tokenizer encodes as the wrapper's call does, and encodes it with
+gigatoken only where gigatoken does too."""
 
 import copy
+import logging
 
 import pyarrow as pa
 import pytest
 from datasets import Dataset
+from tokenizers import Tokenizer, models
+from tokenizers.pre_tokenizers import PreTokenizer
+from transformers import PreTrainedTokenizerFast
 
+from halo.data.pipeline import text_rows
+from halo.data.pipeline.map_cache_key import map_cache_file_name
 from halo.data.pipeline.rejected_rows import is_valid_example
 from halo.data.pipeline.text_rows import build_text_batch_processor, build_text_row_processor
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.tokenization import _batch_encoding_refusal, tokenize_dataset
+from halo.model_loading import tokenizer_backend
+from halo.model_loading.tokenizer_backend import find_text_bake_gigatoken
 from tests.common.models import QWEN3_0_6B
 from tests.common.tokenizers import load_cached_tokenizer
 
@@ -31,6 +40,13 @@ _TEXTS = [
     "short",
     " ".join("tokens" for _ in range(40)),
 ]
+
+
+class _WholeText:
+    """A custom Python pre-tokenizer, which a Rust tokenizer runs and cannot serialize."""
+
+    def pre_tokenize(self, pretokenized) -> None:
+        pass
 
 
 @pytest.fixture(autouse=True)
@@ -60,9 +76,21 @@ def test_batch_rows_are_the_row_processor_rows(tokenizer, num_threads, append_eo
     assert process_batch({"text": []}).to_pylist() == []
 
 
-def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer):
-    """The batched bake and the row map it replaces bake the same rows and features; a Rust tokenizer carrying
-    truncation is refused the batch path, since the wrapper's call lifts it."""
+@pytest.mark.parametrize("gigatoken_installed", [True, False])
+def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer, monkeypatch, gigatoken_installed):
+    """The batched bake, through either encoder, and the row map it replaces bake the same rows and features; a Rust
+    tokenizer carrying truncation is refused the batch path, since the wrapper's call lifts it."""
+    if gigatoken_installed:
+        pytest.importorskip("gigatoken")
+    else:
+        monkeypatch.setattr(tokenizer_backend, "gigatoken", None)
+    gigatoken_batches = []
+    encode_with_gigatoken = text_rows._encode_text_rows_gigatoken
+    monkeypatch.setattr(
+        text_rows,
+        "_encode_text_rows_gigatoken",
+        lambda *args: gigatoken_batches.append(args[-1]) or encode_with_gigatoken(*args),
+    )
     dataset = Dataset.from_dict({"id": list(range(len(_TEXTS) * 5)), "text": _TEXTS * 5})
     config = PreprocessingConfig(
         model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=2
@@ -80,6 +108,7 @@ def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer):
     assert len(expected) < len(dataset), "control: some rows are rejected"
     assert batched[:] == by_row[:] == {key: [row[key] for row in expected] for key in ("input_ids", "attention_mask")}
     assert batched.features == by_row.features
+    assert sum(map(len, gigatoken_batches)) == (len(dataset) if gigatoken_installed else 0), "gigatoken encodes it all"
 
 
 def test_a_changed_setting_rebakes_rather_than_reading_the_cached_rows(tokenizer):
@@ -112,6 +141,78 @@ def test_tokenize_dataset_refuses_a_split_the_batch_path_rejects_whole(tokenizer
     config = PreprocessingConfig(model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, num_proc=1)
     with pytest.raises(ValueError, match="Every example in the 'train' split was dropped"):
         tokenize_dataset(Dataset.from_dict({"text": ["", None, ""]}), tokenizer, config)
+
+
+@pytest.mark.parametrize("max_length", [1, _MAX_LENGTH])
+@pytest.mark.parametrize(("append_eos", "truncate"), [(True, True), (True, False), (False, True), (False, False)])
+def test_gigatoken_bakes_the_rust_tokenizer_table(tokenizer, max_length, append_eos, truncate):
+    """One gigatoken call per batch bakes the threaded Rust tokenizer's table, ids and mask, rejection rows at both
+    ends included; at ``max_length`` 1 every adjacent document is cut."""
+    gigatoken = pytest.importorskip("gigatoken")
+    kwargs = {"max_length": max_length, "append_eos": append_eos, "truncate": truncate}
+    by_rust = build_text_batch_processor(tokenizer, num_threads=3, **kwargs)
+    by_gigatoken = build_text_batch_processor(tokenizer, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer), **kwargs)
+    for texts in ([None, *_TEXTS * 3, ""], [None, ""], []):
+        expected = by_rust({"text": texts})
+        assert by_gigatoken({"text": texts}).equals(expected), texts
+    lengths = [len(ids) for ids in by_rust({"text": _TEXTS})["input_ids"].to_pylist()]
+    assert any(length > max_length for length in lengths) != truncate, "control: an over-length row"
+
+
+def test_the_encoder_does_not_key_the_map_cache(tokenizer):
+    """Either encoder bakes the same rows, so both name one cache file; a setting that changes the rows renames it."""
+    gigatoken = pytest.importorskip("gigatoken")
+    dataset = Dataset.from_dict({"text": _TEXTS})
+
+    def cache_name(**kwargs) -> str:
+        processor = build_text_batch_processor(tokenizer, **kwargs)
+        return map_cache_file_name("map", processor, dataset, "tokenizing train", {"batched": True})
+
+    by_rust = cache_name(max_length=_MAX_LENGTH)
+    assert cache_name(max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)) == by_rust
+    assert cache_name(max_length=_MAX_LENGTH // 2) != by_rust, "control: the cap keys the cache"
+
+
+def test_the_bake_encodes_with_gigatoken_only_where_it_matches(tokenizer, monkeypatch, caplog):
+    """Off, missing, refusing the tokenizer or diverging on a probe, gigatoken is passed over with the reason logged,
+    and a diverging encoder never reaches the rows."""
+    gigatoken = pytest.importorskip("gigatoken")
+    caplog.set_level(logging.INFO, logger=tokenizer_backend.__name__)
+
+    def refusal(bake_tokenizer) -> str:
+        caplog.clear()
+        assert find_text_bake_gigatoken(bake_tokenizer) is None
+        return caplog.records[-1].getMessage()
+
+    assert find_text_bake_gigatoken(tokenizer) is not None, "control: gigatoken matches this tokenizer"
+    with monkeypatch.context() as patch:
+        patch.setenv("HALO_TEXT_BAKE_GIGATOKEN", "0")
+        assert "HALO_TEXT_BAKE_GIGATOKEN is off" in refusal(tokenizer)
+    with monkeypatch.context() as patch:
+        patch.setattr(tokenizer_backend, "gigatoken", None)
+        assert "it is not installed" in refusal(tokenizer)
+    word_level = PreTrainedTokenizerFast(tokenizer_object=Tokenizer(models.WordLevel({"[UNK]": 0}, unk_token="[UNK]")))
+    assert "it cannot load the tokenizer (RuntimeError" in refusal(word_level)
+    custom = copy.deepcopy(tokenizer)
+    custom.backend_tokenizer.pre_tokenizer = PreTokenizer.custom(_WholeText())
+    assert _batch_encoding_refusal(custom) is None, "control: encode_batch_fast encodes it"
+    assert "it cannot load the tokenizer (Exception" in refusal(custom)
+    # One past every id: the probes refuse it, so the bake keeps the Rust tokenizer's rows.
+    encode_batch = gigatoken.Tokenizer.encode_batch
+    monkeypatch.setattr(gigatoken.Tokenizer, "encode_batch", lambda *args, **kwargs: encode_batch(*args, **kwargs) + 1)
+    assert "it diverges on probe" in refusal(tokenizer)
+
+    dataset = Dataset.from_dict({"text": _TEXTS * 5})
+    config = PreprocessingConfig(
+        model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=2
+    )
+    process_row = build_text_row_processor(tokenizer, max_length=_MAX_LENGTH)
+    expected = [row["input_ids"] for row in map(process_row, dataset) if is_valid_example(row)]
+    diverged = build_text_batch_processor(
+        tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
+    )
+    assert diverged({"text": _TEXTS})["input_ids"].to_pylist()[0] != expected[0], "control: it would change the rows"
+    assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
 
 
 if __name__ == "__main__":

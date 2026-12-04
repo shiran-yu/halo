@@ -3,7 +3,7 @@
 import functools
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pyarrow as pa
@@ -24,6 +24,9 @@ from halo.data.conversation import (
 )
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.models.introspection.context_window import is_bounded_length
+
+if TYPE_CHECKING:
+    import gigatoken
 
 _TEXT_RENDER_KNOBS = (
     "conversation_field",
@@ -211,6 +214,38 @@ def _encode_text_rows(
     return ids_array, np.repeat(is_text.astype(np.int8), lengths)
 
 
+def _encode_text_rows_gigatoken(
+    gigatoken_tokenizer: "gigatoken.Tokenizer", eos_id: int | None, cap: int | None, parallel: bool | None, texts: list
+) -> tuple[pa.ListArray, np.ndarray]:
+    """:func:`_encode_text_rows` through one gigatoken call, on gigatoken's own thread pool unless ``parallel`` is
+    False; the rows are cut, closed and rejected on its flat ids with numpy."""
+    is_text = np.fromiter((isinstance(text, str) and bool(text) for text in texts), bool, len(texts))
+    kept_texts = [text for text, kept in zip(texts, is_text, strict=True) if kept]
+    encoded = gigatoken_tokenizer.encode_batch(kept_texts, parallel=parallel).layout
+    offsets = encoded.offsets.data
+    tokens = encoded.content.data[offsets[0] : offsets[-1]].astype(np.int32)
+    starts, lengths = offsets[:-1] - offsets[0], np.diff(offsets)
+    if cap is not None and (over := lengths > cap).any():
+        # +1 where a row passes the cap, -1 where it ends: a running sum of 1 marks the tokens to drop.
+        edges = np.zeros(tokens.size + 1, np.int8)
+        edges[starts[over] + cap] += 1
+        edges[(starts + lengths)[over]] -= 1
+        tokens = tokens[np.cumsum(edges[:-1], dtype=np.int8) == 0]
+        lengths = np.minimum(lengths, cap)
+    row_lengths = np.zeros(len(texts), np.int64)
+    row_lengths[is_text] = lengths
+    ends = np.cumsum(row_lengths)
+    # One id after a row's kept tokens: the document's EOS, or the rejection row's 0.
+    if eos_id is None:
+        tokens = np.insert(tokens, ends[~is_text], 0)
+        row_lengths += ~is_text
+    else:
+        tokens = np.insert(tokens, ends, np.where(is_text, eos_id, 0))
+        row_lengths += 1
+    row_offsets = pa.array(np.concatenate(([0], np.cumsum(row_lengths))), pa.int32())
+    return pa.ListArray.from_arrays(row_offsets, tokens), np.repeat(is_text.astype(np.int8), row_lengths)
+
+
 def build_text_batch_processor(
     tokenizer: PreTrainedTokenizer,
     max_length: int,
@@ -218,22 +253,33 @@ def build_text_batch_processor(
     append_eos: bool = True,
     truncate: bool = True,
     num_threads: int = 1,
+    gigatoken_tokenizer: "gigatoken.Tokenizer | None" = None,
 ) -> Callable[[dict[str, list]], pa.Table]:
     """Batched :func:`build_text_row_processor`: the same rows as Arrow columns, encoded by the Rust tokenizer on
-    ``num_threads`` threads, which release the GIL, without the character offsets the wrapper's call computes. The
-    caller checks that the Rust tokenizer returns the ids the wrapper's call would."""
+    ``num_threads`` threads, which release the GIL, without the character offsets the wrapper's call computes, or by
+    ``gigatoken_tokenizer`` in one call per batch on its own thread pool, one thread at ``num_threads=1``. The caller
+    checks that the encoder returns the ids the wrapper's call would."""
     eos_id = tokenizer.eos_token_id if append_eos else None
     cap = (max_length - (eos_id is not None)) if truncate else None
 
-    def process_batch(batch: dict[str, list]) -> pa.Table:
+    # A default, not a closure cell: a map's cache key reads the closure, and either encoder bakes the same rows.
+    def process_batch(
+        batch: dict[str, list], *, gigatoken_tokenizer: "gigatoken.Tokenizer | None" = gigatoken_tokenizer
+    ) -> pa.Table:
         texts = batch[text_field]
-        # Bound here, not in a nested function: a map's cache key reads this closure, and a nested function by source.
-        encode = functools.partial(_encode_text_rows, tokenizer.backend_tokenizer, eos_id, cap)
-        # Four chunks a thread, so one long document does not hold the others idle.
-        size = max(1, -(-len(texts) // (4 * num_threads)))
-        with ThreadPoolExecutor(num_threads) as pool:
-            parts = list(pool.map(encode, [texts[start : start + size] for start in range(0, len(texts), size)]))
-        id_chunks, mask_chunks = zip(*parts or [encode([])], strict=True)
+        if gigatoken_tokenizer is not None:
+            # None leaves gigatoken's own choice, serial inside a forked worker where its pool would hang.
+            parallel = None if num_threads > 1 else False
+            parts = [_encode_text_rows_gigatoken(gigatoken_tokenizer, eos_id, cap, parallel, texts)]
+        else:
+            # Bound here, not in a nested function: the cache key reads this closure, a nested function by source.
+            encode = functools.partial(_encode_text_rows, tokenizer.backend_tokenizer, eos_id, cap)
+            # Four chunks a thread, so one long document does not hold the others idle.
+            size = max(1, -(-len(texts) // (4 * num_threads)))
+            with ThreadPoolExecutor(num_threads) as pool:
+                chunks = [texts[start : start + size] for start in range(0, len(texts), size)]
+                parts = list(pool.map(encode, chunks)) or [encode([])]
+        id_chunks, mask_chunks = zip(*parts, strict=True)
         ids = pa.concat_arrays(id_chunks)
         mask_values = np.concatenate(mask_chunks)
         return pa.table(
