@@ -6,6 +6,7 @@ gigatoken only where gigatoken does too."""
 import copy
 import importlib.metadata
 import logging
+import unicodedata
 
 import pyarrow as pa
 import pytest
@@ -49,6 +50,10 @@ _TEXTS = [
     "short",
     " ".join("tokens" for _ in range(40)),
 ]
+
+# gigatoken 0.9.0 encodes these apart from the wrapper on Qwen3: a doubled Unicode 16.0 letter, and a Unicode 16.0
+# letter before a combining dot above, which gigatoken composes.
+_UNICODE_16_TEXTS = ["x\U000113c2\U000113c2y", "x\U000105d2\N{COMBINING DOT ABOVE}y"]
 
 
 def _batch(texts: list, text_type: pa.DataType | None = None) -> pa.Table:
@@ -294,6 +299,72 @@ def test_gigatoken_bakes_the_rust_tokenizer_table(tokenizer, text_type, max_leng
     assert by_gigatoken(not_text).equals(rejected)
 
 
+def test_gigatoken_alone_diverges_on_unicode_16_text(tokenizer):
+    """The guard's control: gigatoken's own call returns other ids than the wrapper on these texts."""
+    gigatoken = pytest.importorskip("gigatoken")
+    expected = tokenizer(_UNICODE_16_TEXTS, add_special_tokens=False)["input_ids"]
+    actual = gigatoken.Tokenizer(tokenizer).encode_batch(_UNICODE_16_TEXTS).to_list()
+    assert all(want != got for want, got in zip(expected, actual, strict=True)), actual
+
+
+@pytest.mark.parametrize("text_type", [pa.string(), pa.string_view()])
+@pytest.mark.parametrize("num_threads", [1, 3])
+@pytest.mark.parametrize(("append_eos", "truncate"), [(True, True), (False, False)])
+def test_gigatoken_bake_encodes_unicode_16_rows_as_the_wrapper(
+    tokenizer, text_type, num_threads, append_eos, truncate
+):
+    """Rows holding a Unicode 16.0 or 17.0 code point take encode_batch_fast and the rest gigatoken, so a batch mixing
+    them bakes the wrapper's rows in their order, a guarded row over the cap and rejection rows included."""
+    gigatoken = pytest.importorskip("gigatoken")
+    kwargs = {"max_length": _MAX_LENGTH, "append_eos": append_eos, "truncate": truncate}
+    by_rust = build_text_batch_processor(tokenizer, **kwargs)
+    by_gigatoken = build_text_batch_processor(
+        tokenizer, num_threads=num_threads, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer), **kwargs
+    )
+    texts = [_UNICODE_16_TEXTS[0], *_TEXTS, _UNICODE_16_TEXTS[1], None, f"{_UNICODE_16_TEXTS[0]} " * 10, ""]
+    expected = by_rust(_batch(texts))
+    assert any(len(ids) > _MAX_LENGTH for ids in expected["input_ids"].to_pylist()) != truncate, "control: over cap"
+    assert by_gigatoken(_batch(texts, text_type)).equals(expected)
+    assert by_gigatoken({"text": texts}).equals(expected)
+
+
+def test_a_batch_without_unicode_16_text_is_one_gigatoken_call(tokenizer, monkeypatch):
+    """No Unicode 16.0 or 17.0 code point: gigatoken encodes the column as it came and encode_batch_fast nothing, also
+    for older code points that share a guarded one's first two UTF-8 bytes."""
+    gigatoken = pytest.importorskip("gigatoken")
+    near_misses = "".join(map(chr, (0x0C5D, 0x0CDD, 0x1ACE, 0x20C0, 0xA7CA, 0xFDC7, 0x1FAE8, 0x1F680)))
+    assert all(unicodedata.category(char) != "Cn" for char in near_misses), "control: assigned by Unicode 15.0"
+    batch = _batch([*_TEXTS, near_misses])
+    expected = build_text_batch_processor(tokenizer, max_length=_MAX_LENGTH)(batch)
+    by_gigatoken = build_text_batch_processor(
+        tokenizer, max_length=_MAX_LENGTH, num_threads=3, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
+    )
+    calls = []
+    encode_with_gigatoken, encode_with_rust = text_rows._encode_text_rows_gigatoken, text_rows._encode_text_rows
+    monkeypatch.setattr(
+        text_rows, "_encode_text_rows_gigatoken", lambda *args: calls.append(args[-1]) or encode_with_gigatoken(*args)
+    )
+    monkeypatch.setattr(
+        text_rows, "_encode_text_rows", lambda *args: calls.append(args[-1]) or encode_with_rust(*args)
+    )
+    assert by_gigatoken(batch).equals(expected)
+    assert len(calls) == 1
+    assert calls[0].equals(batch["text"])
+
+
+def test_the_guard_finds_each_unicode_16_17_code_point_and_none_beside():
+    """Each guarded code point is found in text, through the byte patterns and the class, and the code points just
+    outside each range are not; every code point gigatoken 0.9.0 was measured to diverge on is guarded."""
+    ranges = text_rows._UNICODE_16_17
+    guarded = {code_point for first, last in ranges for code_point in range(first, last + 1)}
+    assert (len(ranges), len(guarded)) == (87, 9988), "DerivedAge.txt 17.0, ages 16.0 and 17.0"
+    assert {0x113C2, 0x1611E, 0x16D67, *range(0x11DE0, 0x11DEA), *range(0x16FF4, 0x16FF7)} <= guarded
+    code_points = sorted(guarded | {code_point for first, last in ranges for code_point in (first - 1, last + 1)})
+    texts = pa.chunked_array([pa.array([f"x{chr(code_point)}y" for code_point in code_points])])
+    found = text_rows._unicode_16_17_rows(texts, num_threads=3)
+    assert [code_point for code_point, hit in zip(code_points, found, strict=True) if hit] == sorted(guarded)
+
+
 @pytest.mark.parametrize("encoder", ["encode_batch_fast", "gigatoken"])
 def test_the_thread_count_does_not_key_the_map_cache(tokenizer, encoder):
     """The thread count does not change the rows, so every count names one cache file; a setting that changes the
@@ -312,8 +383,9 @@ def test_the_thread_count_does_not_key_the_map_cache(tokenizer, encoder):
 
 
 def test_the_encoder_and_its_version_key_the_processor_cache(tokenizer, monkeypatch):
-    """With no ``cache_key_extras``, gigatoken's processor and encode_batch_fast's name two cache files, and either one
-    at another version of its package a third; a gigatoken with no dist-info keys as one of unknown version."""
+    """With no ``cache_key_extras``, gigatoken's processor and encode_batch_fast's name two cache files. Another
+    tokenizers version renames both, since gigatoken's bake encodes its guarded rows with encode_batch_fast, and
+    another gigatoken version gigatoken's alone; a gigatoken with no dist-info keys as one of unknown version."""
     gigatoken = pytest.importorskip("gigatoken")
     dataset = Dataset.from_dict({"text": _TEXTS})
     by_gigatoken = gigatoken.Tokenizer(tokenizer)
@@ -333,7 +405,7 @@ def test_the_encoder_and_its_version_key_the_processor_cache(tokenizer, monkeypa
     names = cache_names()
     assert names[0] != names[1]
     installed_version = importlib.metadata.version
-    for index, package in enumerate(("tokenizers", "gigatoken")):
+    for package, renamed in (("tokenizers", [True, True]), ("gigatoken", [False, True])):
         with monkeypatch.context() as patch:
             patch.setattr(
                 importlib.metadata,
@@ -341,8 +413,7 @@ def test_the_encoder_and_its_version_key_the_processor_cache(tokenizer, monkeypa
                 lambda name, package=package: "0.0.1" if name == package else installed_version(name),
             )
             bumped = cache_names()
-        assert bumped[index] != names[index], package
-        assert bumped[1 - index] == names[1 - index], f"control: {package} keys only its own encoder"
+        assert [new != old for new, old in zip(bumped, names, strict=True)] == renamed, package
 
     def no_gigatoken_metadata(name: str) -> str:
         if name == "gigatoken":
