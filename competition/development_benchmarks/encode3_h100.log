@@ -1,7 +1,7 @@
 ✓ Initialized. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-IAJbGcDT9tmeM3T00ykzq0
+[Modal app URL removed]
 ✓ Created objects.
-├── ✓ Uploaded /home/shiran/code/comps/halo/src/modal_encode_bench.py
+├── ✓ Uploaded modal_encode_bench.py
 ├── ✓ Created Function bench_h100.
 └── ✓ Created Function bench_cpu.
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
@@ -138,5 +138,5 @@ CPU CORE SOCKET NODE
 Stopping app - local entrypoint completed.
 Runner terminated.
 ✓ App completed. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-IAJbGcDT9tmeM3T00ykzq0
+[Modal app URL removed]
 exit=0
