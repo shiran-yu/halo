@@ -270,20 +270,25 @@ def tokenize_dataset(
             num_threads=resolve_map_num_proc(config.num_proc),
             gigatoken_tokenizer=find_text_bake_gigatoken(tokenizer),
         )
+        # Arrow batches, so the text column reaches the encoder without a Python string per row.
+        source = dataset.with_format("arrow")
         map_kwargs = {"num_proc": 1, "batched": True, "batch_size": _TEXT_BATCH_ROWS}
     else:
         if config.mode == "text":
             logger.info(f"Tokenizing {split_name} row by row: {refusal}")
         processor = _row_processor(config, tokenizer, eos_token_ids)
+        source = dataset
         map_kwargs = {"num_proc": resolve_map_num_proc(config.num_proc)}
     tokenized = coordinated_map(
-        dataset,
+        source,
         processor,
         desc=f"tokenizing {split_name}",
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         **map_kwargs,
     )
+    if source is not dataset:
+        tokenized = tokenized.with_format(dataset.format["type"], **dataset.format["format_kwargs"])
     tokenized = _drop_rejected_rows(
         tokenized,
         config,
