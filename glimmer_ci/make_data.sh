@@ -36,9 +36,10 @@ if [ ! -f "$o/teacher_kimi_s0.jsonl" ]; then
     --api-key-env NEBIUS_API_KEY --max-workers 6 --sampling-seed 0 --temperature 0.7 --top-p 0.95 --max-tokens 4096
 fi
 
-# Selection: one clean sample with no unsupported specifics (placeholders, identifier fragments, or times, dates or
-# numbers the prompt does not state) is kept, preferring one that shares no ALLOWED fact, then one without a wording
-# defect; ties go by file order (hinted base, Kimi, then plain). The plain samples' failures are the DPO rejected side.
+# Selection: one clean sample with no unsupported specifics (placeholders, identifier fragments, times, dates or
+# numbers the prompt does not state, a next-week day moved to this week) is kept, preferring one that shares no ALLOWED
+# fact, then one without a wording defect; ties go by file order (hinted base, Kimi, then plain). The plain samples'
+# failures are the DPO rejected side.
 $py -m glimmer_ci.distill select --items "$o/train.jsonl" \
   --hinted-file "$o/hint_s0.jsonl" --hinted-file "$o/hint_s1.jsonl" --hinted-file "$o/hint_s2.jsonl" \
   --hinted-file "$o/hint_s3.jsonl" --hinted-file "$o/teacher_kimi_s0.jsonl" \
