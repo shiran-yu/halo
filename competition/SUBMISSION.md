@@ -35,6 +35,11 @@ that gigatoken returns the tokenizer's ids on the probe set of Halo's gigatoken 
 competition FAQ answers "Can I replace the encoder behind tokenizer_backend: hf?" with "Yes, as long as the token IDs
 stay bit-identical and you disclose the change." This paragraph is that disclosure.
 
+The bake maps a `Value` text column in the `arrow` format, so gigatoken reads its UTF-8 bytes through an `awkward` view
+of the Arrow buffers, with no Python string per document (`_text_rows`, `halo/data/pipeline/text_rows.py`). The output
+gets the input's format back through `datasets`' own `transmit_format`; a `Json` column keeps the Python batches, and
+invalid UTF-8 still raises. The rejected-row check reduces each attention mask with one NumPy `reduceat`.
+
 ## Result
 
 Text-tokens per second over the row's whole pinned FineWeb-Edu sample (`sample-10BT`), with Mistral Small 4's
@@ -42,27 +47,30 @@ tokenizer. The row runs on 16 pinned CPUs (the base as 16 map workers, the chang
 takes the 16 CPUs) of a Hugging Face Jobs H200 container and does no GPU work. Each side ran 3 interleaved repeats after
 one discarded warm-up launch; the bake is deterministic, so there is no seed.
 
-- whole sample: 3,779,778.3 without, 13,958,152.3 with the change, gain 3.6928 (+269.28%).
+- whole sample: 4,007,086.9 without, 20,465,410.5 with the change, gain 5.1073 (+410.73%).
 
-Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head 8e9c538a;
-outside `competition/` this branch's files are identical to it. The same code without the gigatoken encode (head
-e7e4414b) gained 1.3709 on this row, the median of three runs
-(`competition/ablations/without-gigatoken-mistral-small-4-tokenization-cpu16/`).
+Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head 41a1b4a5
+(job 6b12e388); outside `competition/` this branch's files are identical to it.
 
-The seven rows we enter, one per track, were each measured in three containers at 8e9c538a. Each manifest enters the
-run with the median gain (below the first run's on four of the seven rows, above it on one), and
-`competition/results/<row>/runs/` holds all three runs. This row: gain 9.0931 (job 6b12c00b), 3.4896 (6b12c3af) and
-3.6928 (6b12c83a, entered). In 5 of those 21 runs the base kept 0.33 to 0.49 of its CPUs busy, against 0.59 to 0.75 in
-the others, its rate fell to 1.60 to 2.34 million tokens/s (3.00 to 5.13 million in the other tokenization runs) and
-the gain rose to 5.49 to 9.54. None of the five is a row's median.
+Each of the seven rows we enter, one per track, ran once at 41a1b4a5, and its manifest enters that run; the base kept
+0.60 to 0.75 of its CPUs busy in all seven. Gains, dp for data-processing and tok for tokenization: gemma4-26b-a4b tok
+4.1255, gpt-oss-20b tok 4.8459, inkling2-small dp 4.2816, mistral-small-4 tok 5.1073, muse-glimmer-30b tok 3.4931,
+nemotron-3.5-lightning tok 5.3654, qwen3-4b tok 6.4044. `competition/results/` holds these seven runs.
 
-Every preparation row, measured the same way at 8e9c538a, gave these gains, dp for data-processing and tok for
-tokenization; an entered row gives the median of three runs, then the range: gemma4-26b-a4b dp 3.1558, tok 3.4201,
-3.4066 to 3.4303; gpt-oss-20b dp 3.4057, tok 3.6452, 3.4359 to 8.2523; inkling2-small dp 3.2609, 3.2426 to 3.4490, tok
-3.7627; mistral-small-4 dp 3.3051, tok 3.6928, 3.4896 to 9.0931; muse-glimmer-30b dp 3.0980, tok 3.7643, 3.4346 to
-5.4907; muse-spark-open dp 3.0905, tok 3.4968; nemotron-3.5-lightning dp 3.3856, tok 3.9912, 3.7775 to 9.5421; qwen3-4b
-dp 3.9755, tok 4.8392, 4.7999 to 7.1114. Every row's `result.json` and `compare.log` is in `competition/results/`, and
-the same rows at e7e4414b are in `competition/ablations/without-gigatoken-<row>/`.
+Head 8e9c538a, the same code without the Arrow-format read, ran on every preparation row, the entered rows in three
+containers each (`competition/ablations/without-arrow-read-<row>/`). Its gains, an entered row's as the median of three
+runs, then the range: gemma4-26b-a4b dp 3.1558, tok 3.4201, 3.4066 to 3.4303; gpt-oss-20b dp 3.4057, tok 3.6452,
+3.4359 to 8.2523; inkling2-small dp 3.2609, 3.2426 to 3.4490, tok 3.7627; mistral-small-4 dp 3.3051, tok 3.6928, 3.4896
+to 9.0931; muse-glimmer-30b dp 3.0980, tok 3.7643, 3.4346 to 5.4907; muse-spark-open dp 3.0905, tok 3.4968;
+nemotron-3.5-lightning dp 3.3856, tok 3.9912, 3.7775 to 9.5421; qwen3-4b dp 3.9755, tok 4.8392, 4.7999 to 7.1114. In 5
+of those 21 runs the base kept 0.33 to 0.49 of its CPUs busy, against 0.59 to 0.75 in the others, and the gain rose to
+5.49 to 9.54.
+
+The Arrow-format read alone, measured in one job with head 8e9c538a as the base
+(`competition/ablations/arrow-read-<row>/`): on qwen3-4b tok the kit counts it as 1.000, within noise, the medians being
+15,785,228.6 and 21,492,786.2 tokens/s against a noise margin of 0.6896; on inkling2-small dp it gained 1.2678. The
+same code without the gigatoken encode (head e7e4414b) gained 1.3709 on this row, the median of three runs, and every
+row at e7e4414b is in `competition/ablations/without-gigatoken-<row>/`.
 
 ## How to reproduce
 
@@ -71,14 +79,16 @@ python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenizat
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 25.4 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 23.9 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
 
 Halo and its pinned dependencies. One of those does the encoding on the gigatoken path: gigatoken 0.9.0 by Marcel Rød
-(MIT, `https://github.com/marcelroed/gigatoken`), which Halo pins as an optional extra and its image installs. We wrote
-the Halo side: the probe check that picks it, the call per batch, and the NumPy cut, close and reject of its ids.
+(MIT, `https://github.com/marcelroed/gigatoken`), which Halo pins as an optional extra and its image installs, with its
+dependency awkward 2.12.0 (Scikit-HEP, BSD-3-Clause), whose `from_arrow` hands gigatoken the text column's Arrow
+buffers. We wrote the Halo side: the probe check that picks it, the call per batch, and the NumPy cut, close and
+reject of its ids.
 
 ## Limits
 
@@ -86,12 +96,13 @@ Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM row
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
 as before. gigatoken is checked against the tokenizer only on a fixed probe set before the bake; on the kit's rows the
 batch digests matched the base's on every repeat. When gigatoken is missing, fails the probes or is turned off with
-`HALO_TEXT_BAKE_GIGATOKEN=0`, the bake is head e7e4414b's, at gain 1.3709 on this row. `compare.log` keeps no output of
+`HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with `encode_batch_fast`, as head e7e4414b does, which gained 1.3709 on
+this row. `compare.log` keeps no output of
 the bake, so it does not show which encoder a launch used; the `Dockerfile` installs the `gigatoken` extra into the Halo
 image. gigatoken sizes its thread pool to the CPUs the process may use, and a worker count of 1 runs it on one thread.
-The data-processing row, measured the same way, gains a little less on this model: 3,384.0 to 11,184.4 rows/s, gain
-3.3051 against this row's 3.6928 (one run; its result.json and log are in `artifacts`). Peak memory of a bake was not
-measured. Training steps are untouched.
+The data-processing row, measured once the same way at head 8e9c538a, gains a little less on this model: 3,384.0 to
+11,184.4 rows/s, gain 3.3051 against a median of 3.6928 for this row there. Its result.json and log are in
+`artifacts`. Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
