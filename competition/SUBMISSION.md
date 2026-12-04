@@ -71,7 +71,11 @@ Nothing outside Halo and its pinned dependencies.
 
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
-as before. The encoder threads share one process, so the gain should depend on how much of the encode the Rust tokenizer
+as before. gigatoken encodes faster than `encode_batch_fast`: on our own PC (8 of 12 CPUs) it gave the same ids with
+the tokenizers of all seven rows we enter and encoded the sample's first 12,000 documents 2.02 to 5.44 times as fast
+(median of five fresh processes per encoder; script and log in `competition/encoder_comparison/`). The rows pin
+`tokenizer_backend: hf`, and we did not route that setting through gigatoken; a bake on gigatoken was not measured.
+The encoder threads share one process, so the gain should depend on how much of the encode the Rust tokenizer
 runs with the GIL released (not measured). Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
