@@ -1,0 +1,8 @@
+versions {'transformers': '5.24.1', 'tokenizers': '0.23.1', 'gigatoken': '0.9.0'}; code points 1111936; new compositions 20
+data/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554: 3 code points diverge ['U+113C2', 'U+1611E', 'U+16D67'], all Unicode 16.0+: True; 20 of 40 composition texts diverge
+data/hf/hub/models--nvidia--NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/snapshots/a9904d24bcc1d289a1950fa9d2b978c47cf903b9: 13 code points diverge ['U+11DE0', 'U+11DE1', 'U+11DE2', 'U+11DE3', 'U+11DE4', 'U+11DE5', 'U+11DE6', 'U+11DE7', 'U+11DE8', 'U+11DE9', 'U+16FF4', 'U+16FF5', 'U+16FF6'], all Unicode 16.0+: True; 0 of 40 composition texts diverge
+data/hf/hub/models--google--gemma-4-26B-A4B-it/snapshots/4d7ae4984b7db7de8f8457170b3f1a419ee76d52: 0 code points diverge [], all Unicode 16.0+: True; 0 of 40 composition texts diverge
+data/hf/hub/models--openai--gpt-oss-20b/snapshots/6cee5e81ee83917806bbde320786a8fb61efebee: 0 code points diverge [], all Unicode 16.0+: True; 0 of 40 composition texts diverge
+data/hf/hub/models--thinkingmachines--Inkling-2-Small/snapshots/885d78bfca61a7e9a498e33cfa7ad35850533b8c: 0 code points diverge [], all Unicode 16.0+: True; 0 of 40 composition texts diverge
+data/hf/hub/models--meta-models--Muse-Glimmer-30B/snapshots/1297fd7dfeac4598948a5d15886968435c81c2b7: 1 code points diverge ['U+11DE6'], all Unicode 16.0+: True; 0 of 40 composition texts diverge
+data/hf/hub/models--mistralai--Mistral-Small-4-119B-2603/snapshots/a11f36bebf709121056b1dbcc943d1c6afbe494d: 13 code points diverge ['U+11DE0', 'U+11DE1', 'U+11DE2', 'U+11DE3', 'U+11DE4', 'U+11DE5', 'U+11DE6', 'U+11DE7', 'U+11DE8', 'U+11DE9', 'U+16FF4', 'U+16FF5', 'U+16FF6'], all Unicode 16.0+: True; 0 of 40 composition texts diverge
