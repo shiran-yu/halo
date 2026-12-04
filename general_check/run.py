@@ -6,7 +6,7 @@ only when scoring IFEval items.
 
 Usage:
   python -m general_check.run build --out items.jsonl [--gsm8k 300] [--mmlu-pro-per-category 20] [--bfcl-per-subset 200] [--bfcl-dir data/bfcl] [--seed 0]
-  python -m general_check.run score --items items.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] --out report.json
+  python -m general_check.run score --items items.jsonl --responses seed0.jsonl [--responses seed1.jsonl ...] --out report.json [--base-report base_report.json]
 """
 
 import argparse
@@ -15,6 +15,7 @@ from decimal import Decimal, InvalidOperation
 import hashlib
 import itertools
 import json
+import math
 from pathlib import Path
 import random
 import re
@@ -487,6 +488,7 @@ def _score_ifeval(items, by_id):
         "prompt_loose_accuracy": _mean(prompt_loose),
         "instruction_strict_accuracy": _mean(inst_strict),
         "instruction_loose_accuracy": _mean(inst_loose),
+        "item_correct": prompt_strict,
     }
 
 
@@ -509,6 +511,7 @@ def _score_gsm8k(items, by_id):
         "missing_responses": missing,
         "error_responses": errors,
         "accuracy": _mean(corrects),
+        "item_correct": corrects,
     }
 
 
@@ -547,6 +550,7 @@ def _score_mmlu_pro(items, by_id):
             }
             for cat in sorted(by_cat)
         },
+        "item_correct": corrects,
     }
 
 
@@ -741,6 +745,7 @@ def _score_bfcl(items, by_id):
         "error_responses": errors,
         "accuracy": _mean(corrects),
         "by_subset": by_subset_out,
+        "item_correct": corrects,
     }
     if "irrelevance" in by_subset_out:
         result["irrelevance_false_call_rate"] = by_subset_out["irrelevance"]["false_call_rate"]
@@ -884,6 +889,46 @@ def summarise_across_files(per_file):
     return summary
 
 
+def item_scores(items, per_file):
+    """Per-item scores averaged over files, by task and by BFCL subset (IFEval: prompt strict)."""
+    by_task = {}
+    for item in items:
+        by_task.setdefault(item["task"], []).append(item)
+    scores = {}
+    for task, task_items in by_task.items():
+        means = [statistics.fmean(float(entry["tasks"][task]["item_correct"][index]) for entry in per_file)
+                 for index in range(len(task_items))]
+        scores[task] = {"ids": [item["id"] for item in task_items], "scores": means}
+        if task == BFCL:
+            for subset in sorted({item["subset"] for item in task_items}):
+                picked = [index for index, item in enumerate(task_items) if item["subset"] == subset]
+                scores[f"{BFCL}:{subset}"] = {"ids": [task_items[index]["id"] for index in picked],
+                                              "scores": [means[index] for index in picked]}
+    return scores
+
+
+def compare_to_base(base_report, report):
+    """Paired difference from the base report per group: mean per-item difference, its standard error, 95% CI."""
+    if base_report.get("items_sha256") != report["items_sha256"]:
+        raise ValueError("base and model were scored on different item files (items_sha256 differs)")
+    if "item_scores" not in base_report:
+        raise ValueError("the base report has no item_scores; re-score it with this version")
+    result = {}
+    for group, scored in report["item_scores"].items():
+        base = base_report["item_scores"][group]["scores"]
+        differences = [model - reference for model, reference in zip(scored["scores"], base, strict=True)]
+        difference = statistics.fmean(differences)
+        error = statistics.stdev(differences) / math.sqrt(len(differences)) if len(differences) > 1 else 0.0
+        result[group] = {
+            "base": statistics.fmean(base),
+            "model": statistics.fmean(scored["scores"]),
+            "difference": difference,
+            "standard_error": error,
+            "ci_95": [difference - 1.96 * error, difference + 1.96 * error],
+        }
+    return result
+
+
 def evaluate(items_path, response_paths):
     """Score one or more response JSONL files against items_path and return the full report dict."""
     if not response_paths:
@@ -902,6 +947,7 @@ def evaluate(items_path, response_paths):
         "error_responses": sum(entry["error_responses"] for entry in per_file),
         "per_file": per_file,
         "summary": summarise_across_files(per_file),
+        "item_scores": item_scores(items, per_file),
     }
 
 
@@ -940,6 +986,9 @@ def format_table(report):
     lines.append(
         f"files={report['n_files']} missing={report['missing_responses']} errors={report['error_responses']}"
     )
+    for group, paired in report.get("base_comparison", {}).items():
+        low, high = paired["ci_95"]
+        lines.append(f"paired {group}: {paired['difference']:+.4f} vs base (95% CI {low:+.4f} to {high:+.4f})")
     return "\n".join(lines)
 
 
@@ -965,6 +1014,7 @@ def main(argv=None):
     score_parser.add_argument("--responses", action="extend", nargs="+", required=True,
                               help="One responses.jsonl file per sampling seed (repeatable).")
     score_parser.add_argument("--out", required=True, help="Output report.json path.")
+    score_parser.add_argument("--base-report", help="Base model's report.json on the same items, for paired CIs.")
 
     args = parser.parse_args(argv)
     if args.command == "build":
@@ -979,6 +1029,9 @@ def main(argv=None):
         print(f"wrote {len(items)} items to {args.out}")
         return
     report = evaluate(args.items, args.responses)
+    if args.base_report:
+        base_report = json.loads(Path(args.base_report).read_text(encoding="utf-8"))
+        report["base_comparison"] = compare_to_base(base_report, report)
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

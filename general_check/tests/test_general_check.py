@@ -889,3 +889,73 @@ def test_bfcl_ministral_end_to_end_and_existing_task_scores_unchanged(tmp_path, 
     assert "bfcl_irrelevance" in printed
     assert "false_call_rate" in printed
 
+
+def test_score_base_report_gives_paired_item_differences(tmp_path, monkeypatch, capsys):
+    # IFEval checker stub: an instruction passes strictly when the reply has no comma.
+    monkeypatch.setattr(run, "_load_ifeval_registry", lambda: None)
+    monkeypatch.setattr(run, "check_ifeval_item",
+                        lambda item, response, registry=None: ([True, "," not in response], [True, True]))
+    ifeval_items = run.build_ifeval_items([
+        {"key": key, "prompt": f"P{key}", "instruction_id_list": ["a:b", "c:d"], "kwargs": [{}, {}]}
+        for key in (1, 2)
+    ])
+    gsm_items = run.build_gsm8k_items([{"question": f"Q{i}", "answer": f"#### {i}"} for i in range(4)], limit=4)
+    no_tool = [{"name": "noop", "description": "Do nothing.", "parameters": {"type": "dict", "properties": {}}}]
+    bfcl_items = run.build_bfcl_subset_items(
+        "irrelevance",
+        [{"id": f"irrelevance_{i}", "question": [[{"role": "user", "content": f"U{i}"}]], "function": no_tool}
+         for i in range(2)],
+        per_subset=2,
+        seed=0,
+    )
+    items_path = tmp_path / "items.jsonl"
+    run.write_jsonl(items_path, ifeval_items + gsm_items + bfcl_items)
+
+    def reply(item_id, text):
+        return {"id": item_id, "raw": f"{text}</s>", "family": "mistral3"}
+
+    # Per item, base vs model: ifeval 0/1, 1/1; gsm8k 1/1, 1/1, 0/1, 0/0; irrelevance 1/1, 1/0.
+    base = [reply("ifeval-1", "a, b"), reply("ifeval-2", "ab"),
+            reply("gsm8k-0", "Answer: 0"), reply("gsm8k-1", "Answer: 1"),
+            reply("gsm8k-2", "Answer: 9"), reply("gsm8k-3", "Answer: 9"),
+            reply("bfcl-irrelevance_0", "No tool fits."), reply("bfcl-irrelevance_1", "No tool fits.")]
+    model = [reply("ifeval-1", "ab"), reply("ifeval-2", "ab"),
+             reply("gsm8k-0", "Answer: 0"), reply("gsm8k-1", "Answer: 1"),
+             reply("gsm8k-2", "Answer: 2"), reply("gsm8k-3", "Answer: 9"),
+             reply("bfcl-irrelevance_0", "No tool fits."), reply("bfcl-irrelevance_1", "[TOOL_CALLS]noop[ARGS]{}")]
+    for name, rows in (("base", base), ("model", model)):
+        run.write_jsonl(tmp_path / f"{name}.jsonl", rows)
+    base_out = tmp_path / "base_report.json"
+    model_out = tmp_path / "model_report.json"
+    run.main(["score", "--items", str(items_path), "--responses", str(tmp_path / "base.jsonl"),
+              "--out", str(base_out)])
+    run.main(["score", "--items", str(items_path), "--responses", str(tmp_path / "model.jsonl"),
+              "--out", str(model_out), "--base-report", str(base_out)])
+    printed = capsys.readouterr().out
+
+    report = json.loads(model_out.read_text(encoding="utf-8"))
+    assert report["item_scores"]["ifeval"] == {"ids": ["ifeval-1", "ifeval-2"], "scores": [1.0, 1.0]}
+    irrelevance = report["item_scores"]["bfcl:irrelevance"]
+    assert dict(zip(irrelevance["ids"], irrelevance["scores"], strict=True)) == {
+        "bfcl-irrelevance_0": 1.0, "bfcl-irrelevance_1": 0.0}
+    comparison = report["base_comparison"]
+    for group, differences in (("ifeval", [1, 0]), ("gsm8k", [0, 0, 1, 0]), ("bfcl", [0, -1]),
+                               ("bfcl:irrelevance", [0, -1])):
+        mean = statistics.fmean(differences)
+        error = statistics.stdev(differences) / len(differences) ** 0.5
+        assert comparison[group]["difference"] == pytest.approx(mean)
+        assert comparison[group]["standard_error"] == pytest.approx(error)
+        assert comparison[group]["ci_95"] == pytest.approx([mean - 1.96 * error, mean + 1.96 * error])
+    assert comparison["gsm8k"]["base"] == pytest.approx(0.5)
+    assert comparison["gsm8k"]["model"] == pytest.approx(0.75)
+    assert "bfcl:irrelevance" in printed and "-0.5000" in printed
+
+    other_items = tmp_path / "other_items.jsonl"
+    run.write_jsonl(other_items, gsm_items)
+    other_out = tmp_path / "other_report.json"
+    run.main(["score", "--items", str(other_items), "--responses", str(tmp_path / "base.jsonl"),
+              "--out", str(other_out)])
+    with pytest.raises(ValueError, match="different item files"):
+        run.main(["score", "--items", str(items_path), "--responses", str(tmp_path / "model.jsonl"),
+                  "--out", str(model_out), "--base-report", str(other_out)])
+

@@ -136,11 +136,18 @@ Before freezing a candidate, run the 1,921-item general-capability check (`gener
 ```bash
 python -c "from huggingface_hub import snapshot_download; snapshot_download('gorilla-llm/Berkeley-Function-Calling-Leaderboard', repo_type='dataset', revision='61fc0608cfd831fcfbbaa676ebdfef0ed963eeda', local_dir='data/bfcl', allow_patterns=[f'{d}BFCL_v3_{s}.json' for d in ('', 'possible_answer/') for s in ('simple', 'multiple', 'live_simple', 'irrelevance')])"
 python -m general_check.run build --out /tmp/gc_items.jsonl
+python -m glimmer_ci.backends --backend transformers --model mistralai/Ministral-3-8B-Instruct-2512-BF16 \
+  --revision fb3313d27dd71163eb24636a1845883489b542f2 --items /tmp/gc_items.jsonl --out /tmp/gc_base.jsonl \
+  --temperature 0 --top-p 1.0 --top-k 0 --max-tokens 2048 --batch-size 16
 python -m glimmer_ci.backends --backend transformers --model /data/glimmer_ci_out/dpo-merged \
   --items /tmp/gc_items.jsonl --out /tmp/gc_replies.jsonl \
   --temperature 0 --top-p 1.0 --top-k 0 --max-tokens 2048 --batch-size 16
-python -m general_check.run score --items /tmp/gc_items.jsonl --responses /tmp/gc_replies.jsonl --out /tmp/gc_report.json
+python -m general_check.run score --items /tmp/gc_items.jsonl --responses /tmp/gc_base.jsonl --out /tmp/gc_base_report.json
+python -m general_check.run score --items /tmp/gc_items.jsonl --responses /tmp/gc_replies.jsonl \
+  --out /tmp/gc_report.json --base-report /tmp/gc_base_report.json
 ```
+
+`--base-report` adds `base_comparison` to the candidate's report: for each task and each BFCL subset, the mean per-item difference from base, its standard error and a 95% confidence interval (IFEval items count as right when every instruction passes strictly).
 
 The image lacks `lm_eval`, whose IFEval checkers `score` needs: score on CPU in a separate environment after `pip install --no-deps lm-eval` and `pip install requests jinja2 datasets sacrebleu langdetect immutabledict nltk`.
 
@@ -193,7 +200,7 @@ python -m glimmer_ci.contamination \
   --out overlap.json
 ```
 
-`contamination.py` reads generator items, SFT `messages`, DPO `prompt`, `chosen` and `rejected` turns, and offline-GRPO `prompt` and `completions`. From `system` messages it extracts only memory facts and contact entries so shared frame text stays masked out. It then counts evaluation rows that share an exact normalized text match or a 13-gram (`NGRAM = 13`) across instructions, memories, contacts and assistant tool calls or replies. Memory lines are short enough to slip under a 13-gram, so it also compares whole memory lines and requests; only generator items carry them, so pass the training items (`train.jsonl`) beside the rows. `make_data.sh` runs this check on the training items, `sft.jsonl` and `dpo.jsonl` against the 600-item `heldout.jsonl` and 300-item `dev.jsonl`: for the shipped `v10` files, 0 exact matches, 0 shared 13-grams, and none of the 24,781 training memory lines or 2,012 requests among the 5,621 held-out and 3,175 dev memory lines.
+`contamination.py` reads generator items, SFT `messages`, DPO `prompt`, `chosen` and `rejected` turns, and offline-GRPO `prompt` and `completions`. From `system` messages it extracts only memory facts and contact entries so shared frame text stays masked out. It then counts evaluation rows that share an exact normalized text match or a 13-gram (`NGRAM = 13`) across instructions, memories, contacts and assistant tool calls or replies. Memory lines are short enough to slip under a 13-gram, so it also compares whole memory lines and requests; only generator items carry them, so pass the training items (`train.jsonl`) beside the rows. `make_data.sh` runs this check on the training items, `sft.jsonl` and `dpo.jsonl` against the 600-item `heldout.jsonl` and 300-item `dev.jsonl`: for the shipped `v10` files, 0 exact matches, 0 shared 13-grams, none of the 24,781 training memory lines among the 5,621 held-out and 3,175 dev memory lines, and none of the 2,012 training requests among the evaluation requests.
 
 Every generated item records `id`, `split`, `seed`, `index`, `generator_version` (`"2.1"`), `flow_id`, `flow_novelty`, `instruction_kind`, `instruction_template_id` and `frame_id`. Every distilled row carries a `source` dict: the item's provenance and, for each reply it holds, the sample file, responder `model`, `backend` and `sampling_seed` (a DPO row for its chosen and rejected reply, an offline-GRPO row for each completion); a row in the mixed `sft.jsonl` also says whether it is `hinted` or a `replay` row. A task row traces back to its generator seed and responder; a replay row names its responder and has no generator item.
 
