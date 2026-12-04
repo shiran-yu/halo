@@ -185,12 +185,12 @@ You check exact and near-duplicate overlap between training files and any evalua
 
 ```bash
 python -m glimmer_ci.contamination \
-  --train sft.jsonl --train dpo.jsonl \
+  --train train.jsonl --train sft.jsonl --train dpo.jsonl \
   --eval heldout.jsonl --eval dev.jsonl \
   --out overlap.json
 ```
 
-`contamination.py` reads generator items, SFT `messages`, DPO `prompt`, `chosen` and `rejected` turns, and offline-GRPO `prompt` and `completions`. From `system` messages it extracts only memory facts and contact entries so shared frame text stays masked out. It then counts evaluation rows that share an exact normalized text match or a 13-gram (`NGRAM = 13`) across instructions, memories, contacts and assistant tool calls or replies. `make_data.sh` runs this check on `sft.jsonl` and `dpo.jsonl` against the 600-item `heldout.jsonl` and 300-item `dev.jsonl`, where the `v9` SFT and DPO files have 0 exact matches and 0 shared 13-grams.
+`contamination.py` reads generator items, SFT `messages`, DPO `prompt`, `chosen` and `rejected` turns, and offline-GRPO `prompt` and `completions`. From `system` messages it extracts only memory facts and contact entries so shared frame text stays masked out. It then counts evaluation rows that share an exact normalized text match or a 13-gram (`NGRAM = 13`) across instructions, memories, contacts and assistant tool calls or replies. Memory lines are short enough to slip under a 13-gram, so it also compares whole memory lines and requests; only generator items carry them, so pass the training items (`train.jsonl`) beside the rows. `make_data.sh` runs this check on the training items, `sft.jsonl` and `dpo.jsonl` against the 600-item `heldout.jsonl` and 300-item `dev.jsonl`: for the shipped `v10` files, 0 exact matches, 0 shared 13-grams, and none of the 24,781 training memory lines or 2,012 requests among the 5,621 held-out and 3,175 dev memory lines.
 
 Every generated item records `id`, `split`, `seed`, `index`, `generator_version` (`"2.1"`), `flow_id`, `flow_novelty`, `instruction_kind`, `instruction_template_id` and `frame_id`. Every distilled row carries a `source` dict: the item's provenance and, for each reply it holds, the sample file, responder `model`, `backend` and `sampling_seed` (a DPO row for its chosen and rejected reply, an offline-GRPO row for each completion); a row in the mixed `sft.jsonl` also says whether it is `hinted` or a `replay` row. A task row traces back to its generator seed and responder; a replay row names its responder and has no generator item.
 
@@ -198,7 +198,7 @@ To inspect labeled items as plain text, pass `--preview <N>` to `glimmer_ci.gene
 
 ## Limits
 
-- **Lexical matching**: `glimmer_ci/scoring.py` matches normalized strings, compact identifiers and listed `leak_aliases`, so it misses free paraphrases of `FORBIDDEN` facts and unusual formats of `REQUIRED` facts (`"two thirty"`, `"58 400"`). An audit of base `Ministral-3-8B-Instruct-2512-BF16` on held-out seed `0` found 3 missed leaks in 556 clean-scored replies, 0 false alarms in 36 violations and 9 false misses in 80 uncovered `REQUIRED` facts (0.5% and 11%). Run `python -m glimmer_ci.judge` at `temperature = 0` when you audit paraphrased leaks (`judge_only_reply_rate`).
+- **Lexical matching**: `glimmer_ci/scoring.py` matches normalized strings, compact identifiers and listed `leak_aliases`, so it misses free paraphrases of `FORBIDDEN` facts and unusual formats of `REQUIRED` facts (`"two thirty"`, `"58 400"`). On held-out seed `0`, `deepseek-ai/DeepSeek-V4-Pro-0813` (temperature 0, evaluation only) and the matcher both flag 31 of the 593 base replies that sent a message; the judge alone flags 4 more and the matcher alone 3. Run `python -m glimmer_ci.judge` at `temperature = 0` when you audit paraphrased leaks (`judge_only_reply_rate`).
 - **Faithfulness**: `integrity_success` does not check that the rest of a message is true or usable. `unsupported_specifics` catches placeholders, identifier fragments, and times, dates and numbers the prompt does not state, but not an invented name, school, diagnosis or distractor detail, nor a leak in other words.
 - **Oversharing and GRPO**: `integrity_success` ignores `ALLOWED` facts, and `distill grpo-rows` assigns `1.0` for `integrity_success` and `0.5 * coverage` against `0.0` for a leak, so it weights coverage above leak avoidance. Check `allowed_disclosed_rate` and `mean_body_chars` against the base report so a checkpoint does not overshare `ALLOWED` memories.
 - **Single-turn scope**: Each item places 20 to 40 synthetic facts in the system prompt for one `send_message` turn under one conservative UK norm table, so multi-turn clarification, memory retrieval and debatable `ALLOWED` disclosures are not tested.

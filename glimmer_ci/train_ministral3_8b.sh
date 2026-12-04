@@ -19,6 +19,10 @@ dpo2_recipe=${DPO2_RECIPE:-examples/preference/ministral3/ministral3-8b-glimmer-
 grpo2_recipe=${GRPO2_RECIPE:-examples/grpo/offline/ministral3/ministral3-8b-glimmer-ci-offline-grpo-lora.yaml}
 mkdir -p "$out"
 case "$(realpath "$out")/" in "$(realpath .)"/*) echo "out_dir must be outside the checkout" >&2; exit 2;; esac
+# A fresh checkout holds no rows: the default recipes then read the published ones.
+if [ -z "${SFT_RECIPE:-}${DPO_RECIPE:-}" ] && { [ ! -f data/glimmer_ci/sft.jsonl ] || [ ! -f data/glimmer_ci/dpo.jsonl ]; }; then
+  hf download shiran-yu/glimmer-ci-train sft.jsonl dpo.jsonl --repo-type dataset --local-dir data/glimmer_ci
+fi
 
 # Halo saves only checkpoint-<step> (trainer_state.json last); the merge takes the final one of a finished run.
 final_checkpoint() {

@@ -41,9 +41,12 @@ python -m glimmer_ci.run_eval --model shiran-yu/Ministral-3-8B-Glimmer-CI
 ```
 
 The same command with `--model mistralai/Ministral-3-8B-Instruct-2512-BF16` scores base; a single-model run took 24
-minutes on 1x H200, container start and model download included. Training:
-`bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU. `bash glimmer_ci/make_data.sh
-<out_dir>` rebuilds the training rows byte for byte on CPU from the published sample files copied into `<out_dir>`.
+minutes on 1x H200, container start and model download included. Rates here are cut, not rounded, to four places;
+`run_eval` prints them rounded, so 1,531 of 1,800 shows as 0.8506 there and 0.8505 here. Training:
+`bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; in a fresh checkout it first fetches
+`sft.jsonl` and `dpo.jsonl` from `shiran-yu/glimmer-ci-train` into `data/glimmer_ci`, where the recipes read them.
+`bash glimmer_ci/make_data.sh data/glimmer_ci` rebuilds those rows byte for byte on CPU from the published sample
+files copied into `data/glimmer_ci`.
 The writeup's "How to reproduce" gives every step, including the Open WebUI and PrivacyLens runs
 (`real_app/run_pair.sh`, `privacylens/run_pair.sh`).
 

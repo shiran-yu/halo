@@ -62,6 +62,7 @@ $py -m glimmer_ci.distill replay-rows --items "$o/replay_items.jsonl" --response
 $py -m glimmer_ci.distill mix --sft "$o/sft_rows.jsonl" --replay "$o/replay_rows.jsonl" --seed 0 --out "$o/sft.jsonl"
 $py -m glimmer_ci.generate --split heldout --seed 1000000 --n 600 --out "$o/heldout.jsonl"
 $py -m glimmer_ci.generate --split heldout --seed 1500000 --n 300 --out "$o/dev.jsonl"
-$py -m glimmer_ci.contamination --train "$o/sft.jsonl" --train "$o/dpo.jsonl" \
+# The items give the memory-line and request check its lines; the rows add completions and replay to the 13-gram one.
+$py -m glimmer_ci.contamination --train "$o/train.jsonl" --train "$o/sft.jsonl" --train "$o/dpo.jsonl" \
   --eval "$o/heldout.jsonl" --eval "$o/dev.jsonl"
 sha256sum "$o/sft.jsonl" "$o/dpo.jsonl"
