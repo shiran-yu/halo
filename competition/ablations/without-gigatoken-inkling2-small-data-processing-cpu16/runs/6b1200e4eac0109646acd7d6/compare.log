@@ -1,0 +1,56 @@
+HEAD e7e4414b8e750a9b33698b96f2ff34e1cac9bd2c
+192
+GPU 0: NVIDIA H200 (UUID: GPU-a2670f5f-f758-30b3-a61e-635c0a6245a6)
+[compare] scratch root /tmp/ref (from REF_ROOT)
+[compare] inkling2-small-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+
+Downloading bytes:           |  0.00B            [A
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s][A
+Reconstructing (incomplete total...):   0%|          |  0.00B / 2.77kB            [A
+Reconstructing (incomplete total...):   0%|          | 2.77kB / 3.39MB            [A
+Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.6MB            [A
+Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.6MB            [A
+Reconstructing (incomplete total...):   0%|          | 2.82kB / 29.6MB            [A
+Reconstructing (incomplete total...):   0%|          | 3.35kB / 29.6MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.2kB / 29.7MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.2kB / 29.7MB            [A
+Reconstructing (incomplete total...):   0%|          | 10.6kB / 29.8MB            [A
+Reconstructing (incomplete total...):   1%|          |  253kB / 29.8MB            [A
+Downloading bytes: ▏         |  458kB,   ???B/s  [A
+Downloading bytes: ▏         |  458kB,  401kB/s  [A
+Reconstructing (incomplete total...):  89%|████████▊ | 26.4MB / 29.8MB            [A
+Fetching 10 files:  90%|█████████ | 9/10 [00:01<00:00,  6.48it/s][AFetching 10 files: 100%|██████████| 10/10 [00:01<00:00,  7.15it/s]
+
+Downloading bytes: ██████████| 9.12MB,  401kB/s  [A
+Download complete: ██████████| 9.12MB,  401kB/s  [A
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/warm-up-head
+Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 19.1MB/s               [ADownload complete: ██████████| 9.12MB,  401kB/s  
+Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 19.1MB/s  
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/warm-up-base
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-1
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/head-1
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/head-2
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-2
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/base-3
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/ref/results/inkling2-small-data-processing-cpu16/sample/head-3
+inkling2-small-data-processing-cpu16: base db5cca3f2f52, head e7e4414b8e75
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       3,630.3             5,116.9    1.410  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 1.410 (+41.0%, 1 points outside noise)
+[compare] wrote /tmp/ref/results/inkling2-small-data-processing-cpu16/result.json
