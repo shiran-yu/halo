@@ -1,8 +1,8 @@
 ✓ Initialized. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-Fxj0azLd6T1pGGl6l1MGfi
+[Modal app URL removed]
 ✓ Created objects.
-├── ✓ Uploaded /home/shiran/code/comps/halo/src/modal_encode_ab.py
-├── ✓ Uploaded /home/shiran/code/comps/halo/halo-private
+├── ✓ Uploaded modal_encode_ab.py
+├── ✓ Uploaded $HALO_CHECKOUT
 └── ✓ Created Function ab.
 
 [1AFetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
@@ -1222,5 +1222,5 @@ https://modal.com/apps/shiran-s-yu/main/ap-Fxj0azLd6T1pGGl6l1MGfi
 Stopping app - local entrypoint completed.
 Runner terminated.
 ✓ App completed. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-Fxj0azLd6T1pGGl6l1MGfi
+[Modal app URL removed]
 exit=0

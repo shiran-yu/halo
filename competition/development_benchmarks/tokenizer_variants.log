@@ -1,5 +1,5 @@
 ✓ Initialized. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-0OmyXX8PjP9sIEXbufjoEH
+[Modal app URL removed]
 Building image im-6LTdvKzv8DbGHo9R0bTty2
 
 => Step 0: FROM base
@@ -12,8 +12,8 @@ Built image im-6LTdvKzv8DbGHo9R0bTty2 in 8.29s
 
 
 ✓ Created objects.
-├── ✓ Uploaded /home/shiran/code/comps/halo/src/modal_tokenizer_variants.py
-├── ✓ Uploaded /home/shiran/code/comps/halo/halo-private
+├── ✓ Uploaded modal_tokenizer_variants.py
+├── ✓ Uploaded $HALO_CHECKOUT
 └── ✓ Created Function variants.
 
 [1AFetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
@@ -492,5 +492,5 @@ Built image im-6LTdvKzv8DbGHo9R0bTty2 in 8.29s
 Stopping app - local entrypoint completed.
 Runner terminated.
 ✓ App completed. View run at 
-https://modal.com/apps/shiran-s-yu/main/ap-0OmyXX8PjP9sIEXbufjoEH
+[Modal app URL removed]
 exit=0
