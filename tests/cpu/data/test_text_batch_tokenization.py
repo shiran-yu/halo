@@ -8,17 +8,19 @@ import logging
 
 import pyarrow as pa
 import pytest
-from datasets import Dataset
+from datasets import Dataset, Features
+from datasets.features import Json
 from tokenizers import Tokenizer, models
 from tokenizers.pre_tokenizers import PreTokenizer
 from transformers import PreTrainedTokenizerFast
 
 from halo.data.pipeline import text_rows
+from halo.data.pipeline.coordinated_map import coordinated_map
 from halo.data.pipeline.map_cache_key import map_cache_file_name
 from halo.data.pipeline.rejected_rows import is_valid_example
 from halo.data.pipeline.text_rows import build_text_batch_processor, build_text_row_processor
 from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.preprocessed.tokenization import _batch_encoding_refusal, tokenize_dataset
+from halo.data.preprocessed.tokenization import _batch_encoding_refusal, _map_arrow_batches, tokenize_dataset
 from halo.model_loading import tokenizer_backend
 from halo.model_loading.tokenizer_backend import find_text_bake_gigatoken
 from tests.common.models import QWEN3_0_6B
@@ -114,6 +116,57 @@ def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer, monkeyp
     assert batched[:] == by_row[:] == {key: [row[key] for row in expected] for key in ("input_ids", "attention_mask")}
     assert batched.features == by_row.features
     assert sum(map(len, gigatoken_batches)) == (len(dataset) if gigatoken_installed else 0), "gigatoken encodes it all"
+
+
+@pytest.mark.parametrize("gigatoken_installed", [True, False])
+def test_a_json_text_column_bakes_its_decoded_strings(tokenizer, monkeypatch, gigatoken_installed):
+    """A ``Json`` column decodes in Python, not from its Arrow storage (the JSON text), so the bake reads the rows
+    the row map reads: the strings, with quotes and escapes decoded."""
+    if gigatoken_installed:
+        pytest.importorskip("gigatoken")
+    else:
+        monkeypatch.setattr(tokenizer_backend, "gigatoken", None)
+    texts = ['Hello "world".\nSecond line é', 12345, None, "", "plain text"]
+    dataset = Dataset.from_dict({"text": texts}, features=Features({"text": Json()}))
+    config = PreprocessingConfig(
+        model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=2
+    )
+    process_row = build_text_row_processor(tokenizer, max_length=_MAX_LENGTH)
+    expected = [row["input_ids"] for row in map(process_row, dataset) if is_valid_example(row)]
+    assert len(expected) == 2, "control: only the two non-empty strings are text"
+    assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
+
+
+def test_the_arrow_map_hands_back_the_input_format_and_the_map_fingerprint(tokenizer):
+    """The output of the map over Arrow batches gets the input's format back as a map over the input would, format
+    columns included, and keeps the fingerprint the map gave it."""
+    processor = build_text_batch_processor(tokenizer, max_length=_MAX_LENGTH)
+    dataset = Dataset.from_dict({"id": list(range(len(_TEXTS))), "text": _TEXTS})
+    dataset = dataset.with_format("torch", columns=["id"], output_all_columns=True)
+    kwargs = {"batched": True, "remove_columns": ["id", "text"], "desc": "tokenizing train"}
+    in_arrow = coordinated_map(dataset.with_format("arrow"), processor, **kwargs)
+    tokenized = _map_arrow_batches(dataset, processor, **kwargs)
+    assert in_arrow.format["type"] == "arrow", "control: the map's own output is in the arrow format"
+    assert tokenized._fingerprint == in_arrow._fingerprint
+    assert tokenized.format == {
+        "type": "torch",
+        "format_kwargs": {},
+        "columns": ["attention_mask", "input_ids"],
+        "output_all_columns": True,
+    }
+
+
+def test_invalid_utf8_raises_on_both_encoders(tokenizer):
+    """A string column's bytes that are not UTF-8 raise, as decoding them to a Python string does."""
+    gigatoken = pytest.importorskip("gigatoken")
+    batch = pa.table({"text": pa.array([b"ok", b"\xff\xfeA"], pa.binary()).view(pa.string())})
+    with pytest.raises(UnicodeDecodeError):
+        build_text_batch_processor(tokenizer, max_length=_MAX_LENGTH)(batch)
+    by_gigatoken = build_text_batch_processor(
+        tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
+    )
+    with pytest.raises(pa.ArrowInvalid, match="Invalid UTF8"):
+        by_gigatoken(batch)
 
 
 def test_a_changed_setting_rebakes_rather_than_reading_the_cached_rows(tokenizer):
