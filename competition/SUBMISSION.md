@@ -51,7 +51,7 @@ encode and the Arrow-format read (head e7e4414b) gained 1.4095 on this row, the 
 The seven rows we enter, one per track, gained 3.4931 to 6.4044 at 41a1b4a5, one run each (`competition/results/`).
 The manifest's `notes` list every row's gain, the runs of head 8e9c538a, which lacks only the Arrow-format read
 (`competition/ablations/without-arrow-read-<row>/`, three containers per entered row), and the in-job ablation of that
-read (`competition/ablations/arrow-read-<row>/`).
+read (`competition/ablations/arrow-read-<row>/`), which gained 1.2678 on this row, outside a noise margin of 0.1065.
 
 ## How to reproduce
 
@@ -78,7 +78,8 @@ tokenizer whose truncation, padding or special-token splitting differs from its 
 is checked against the tokenizer only on a fixed probe set; on the kit's rows the batch digests matched the base's on
 every repeat. Without gigatoken, or with `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with `encode_batch_fast`.
 `compare.log` does not show which encoder a launch used; the `Dockerfile` installs the `gigatoken` extra into the Halo
-image. Peak memory of a bake was not measured. Training steps are untouched.
+image. gigatoken sizes its thread pool to the CPUs the process may use, not to the worker count; a worker count of 1
+runs it on one thread. Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
