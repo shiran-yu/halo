@@ -1,6 +1,6 @@
-HEAD e7e4414b8e750a9b33698b96f2ff34e1cac9bd2c
-192
-GPU 0: NVIDIA H200 (UUID: GPU-844a4c69-fa61-f5f3-c8af-332e57db9401)
+HEAD 8e9c538aa6091c83d69fcf78281e626b78415e03
+224
+GPU 0: NVIDIA H200 (UUID: GPU-6734bb3b-1fe8-32cf-1182-535ba54d91ef)
 [compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] gemma4-26b-a4b-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
@@ -18,25 +18,22 @@ GPU 0: NVIDIA H200 (UUID: GPU-844a4c69-fa61-f5f3-c8af-332e57db9401)
  "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
 }
 
-Downloading bytes:           |  0.00B            [A
-Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
-Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s][A
-Reconstructing (incomplete total...):   0%|          |  0.00B / 3.81kB            [A
-Reconstructing (incomplete total...):   0%|          | 3.81kB / 32.2MB            [A
-Reconstructing (incomplete total...):   0%|          | 3.81kB / 32.2MB            [A
-Reconstructing (incomplete total...):   0%|          | 22.5kB / 32.2MB            [A
-Reconstructing (incomplete total...):   0%|          | 25.6kB / 32.2MB            [A
-Reconstructing (incomplete total...):   0%|          | 27.3kB / 32.2MB            [A
-Reconstructing (incomplete total...):   0%|          | 27.5kB / 32.3MB            [A
-Reconstructing (incomplete total...):   1%|          |  349kB / 32.3MB            [A
-Downloading bytes: ▏         |  738kB,   ???B/s  [A
-Fetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  4.50it/s][AFetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  4.50it/s]
 
-Downloading bytes: ██████████| 8.89MB,  673kB/s  [A
-Download complete: ██████████| 8.89MB,  673kB/s  [A
+
+
+
+
+
+
+
+
+
+
+
+
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/warm-up-head
-Reconstruction complete: 100%|██████████| 32.3MB / 32.3MB,  318kB/s               [ADownload complete: ██████████| 8.89MB,  673kB/s  
-Reconstruction complete: 100%|██████████| 32.3MB / 32.3MB,  318kB/s  
+
+
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/warm-up-base
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/base-1
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/head-1
@@ -44,9 +41,9 @@ GPU 0: NVIDIA H200 (UUID: GPU-844a4c69-fa61-f5f3-c8af-332e57db9401)
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/base-2
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/base-3
 [compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/sample/head-3
-gemma4-26b-a4b-data-processing-cpu16: base db5cca3f2f52, head e7e4414b8e75
+gemma4-26b-a4b-data-processing-cpu16: base db5cca3f2f52, head 8e9c538aa609
 CPU only: 16 map workers on CPUs 0-15
 point                          base rows/s         head rows/s  speedup  checks
-whole sample                       3,014.3             5,153.6    1.710  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 1.710 (+71.0%, 1 points outside noise)
+whole sample                       3,389.0            10,695.2    3.156  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 3.156 (+215.6%, 1 points outside noise)
 [compare] wrote /tmp/ref/results/gemma4-26b-a4b-data-processing-cpu16/result.json

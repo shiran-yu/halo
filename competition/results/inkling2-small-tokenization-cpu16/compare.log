@@ -1,6 +1,6 @@
-HEAD e7e4414b8e750a9b33698b96f2ff34e1cac9bd2c
+HEAD 8e9c538aa6091c83d69fcf78281e626b78415e03
 192
-GPU 0: NVIDIA H200 (UUID: GPU-79454633-39d8-01b2-d135-b9d56d18953c)
+GPU 0: NVIDIA H200 (UUID: GPU-ec856775-bc4a-0670-810c-24638f932fd8)
 [compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] inkling2-small-tokenization-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
@@ -18,28 +18,28 @@ GPU 0: NVIDIA H200 (UUID: GPU-79454633-39d8-01b2-d135-b9d56d18953c)
  "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
 }
 
-Downloading bytes:           |  0.00B            [A
-Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
-Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s][A
-Reconstructing (incomplete total...):   0%|          |  0.00B / 2.77kB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 3.39MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.6MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.7MB            [A
-Reconstructing (incomplete total...):   0%|          | 2.77kB / 29.7MB            [A
-Reconstructing (incomplete total...):   0%|          | 9.63kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 9.63kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 10.2kB / 29.8MB            [A
-Reconstructing (incomplete total...):   0%|          | 10.6kB / 29.8MB            [A
-Reconstructing (incomplete total...):   1%|          |  253kB / 29.8MB            [A
-Downloading bytes: ▏         |  526kB,   ???B/s  [A
-Reconstructing (incomplete total...):  12%|█▏        | 3.65MB / 29.8MB            [A
-Fetching 10 files:  90%|█████████ | 9/10 [00:01<00:00,  7.24it/s][AFetching 10 files: 100%|██████████| 10/10 [00:01<00:00,  7.07it/s]
 
-Downloading bytes: ██████████| 9.12MB,  514kB/s  [A
-Download complete: ██████████| 9.12MB,  514kB/s  [A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 [compare] inkling2-small-tokenization-cpu16 whole sample head in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/warm-up-head
-Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.96MB/s               [ADownload complete: ██████████| 9.12MB,  514kB/s  
-Reconstruction complete: 100%|██████████| 29.8MB / 29.8MB, 2.96MB/s  
+
+
 [compare] inkling2-small-tokenization-cpu16 whole sample base in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/warm-up-base
 [compare] inkling2-small-tokenization-cpu16 whole sample base in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/base-1
 [compare] inkling2-small-tokenization-cpu16 whole sample head in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/head-1
@@ -47,9 +47,9 @@ GPU 0: NVIDIA H200 (UUID: GPU-79454633-39d8-01b2-d135-b9d56d18953c)
 [compare] inkling2-small-tokenization-cpu16 whole sample base in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/base-2
 [compare] inkling2-small-tokenization-cpu16 whole sample base in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/base-3
 [compare] inkling2-small-tokenization-cpu16 whole sample head in /tmp/ref/results/inkling2-small-tokenization-cpu16/sample/head-3
-inkling2-small-tokenization-cpu16: base db5cca3f2f52, head e7e4414b8e75
+inkling2-small-tokenization-cpu16: base db5cca3f2f52, head 8e9c538aa609
 CPU only: 16 map workers on CPUs 0-15
 point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   3,834,218.7         5,854,248.1    1.527  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 1.527 (+52.7%, 1 points outside noise)
+whole sample                   3,658,854.8        13,767,185.1    3.763  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 3.763 (+276.3%, 1 points outside noise)
 [compare] wrote /tmp/ref/results/inkling2-small-tokenization-cpu16/result.json
