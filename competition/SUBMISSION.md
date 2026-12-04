@@ -34,18 +34,24 @@ Inkling 2 Small's tokenizer. The row runs on 16 pinned CPUs (the base tokenizes 
 does no GPU work. Each side ran 3 interleaved repeats after one discarded warm-up launch; the bake is deterministic, so
 there is no seed.
 
-- whole sample: 3,285.6 without, 5,131.4 with the change, gain 1.5618 (+56.18%).
+- whole sample: 3,630.3 without, 5,116.9 with the change, gain 1.4095 (+40.95%).
 
 Checks passed on every repeat: inputs, batch digests, cold launches, whole launch. The result records head e7e4414b;
 outside `competition/` this branch's files are identical to it. An earlier job on the same flavor measured this row at
 gain 1.4958 with our earlier head e29565fe, which also held a `bfd` packer we have since cut (commit cafa5a90 of this
 branch, `competition/results/`): the rates vary between containers.
 
-The same change on the other preparation rows, measured the same way (gain; dp data-processing, tok tokenization):
-gemma4-26b-a4b dp 1.7097, tok 1.9492; gpt-oss-20b dp 1.4544, tok 1.4372; inkling2-small tok 1.5268;
-mistral-small-4 dp 1.3234, tok 1.3157; muse-glimmer-30b dp 1.3880, tok 1.9366; muse-spark-open dp 1.3878, tok 1.4043;
-nemotron-3.5-lightning dp 1.3637, tok 1.3631; qwen3-4b dp 1.4668, tok 1.9294. Every row's `result.json` and
-`compare.log` is in `competition/results/`.
+The seven rows we enter, one per track, were each measured in three containers at e7e4414b. Each manifest enters the
+run with the median gain, a rule we fixed before the two reruns, and `competition/results/<row>/runs/` holds all three
+runs. This row: gain 1.5618 (job 6b11f085), 1.4095 (6b1200e4, entered) and 1.2461 (6b12072e). One row's gain moves by
+as much as 0.47 between containers on the same code.
+
+Every preparation row, measured the same way (gain; dp data-processing, tok tokenization; for an entered row the median
+of three runs and the range): gemma4-26b-a4b dp 1.7097, tok 1.8051 (1.7523 to 1.9492); gpt-oss-20b dp 1.4544, tok
+1.4372 (1.4257 to 1.5105); inkling2-small dp 1.4095 (1.2461 to 1.5618), tok 1.5268; mistral-small-4 dp 1.3234, tok
+1.3709 (1.3157 to 1.3875); muse-glimmer-30b dp 1.3880, tok 1.4842 (1.4590 to 1.9366); muse-spark-open dp 1.3878, tok
+1.4043; nemotron-3.5-lightning dp 1.3637, tok 1.3631 (1.3444 to 1.3823); qwen3-4b dp 1.4668, tok 1.5407 (1.4934 to
+1.9294). Every row's `result.json` and `compare.log` is in `competition/results/`.
 
 ## How to reproduce
 
