@@ -1,6 +1,6 @@
-HEAD 41a1b4a5d2d41be737676d7d00dcbf27df8fa6d9
-192
-GPU 0: NVIDIA H200 (UUID: GPU-69e693c1-7b34-1c46-feb6-a3496b14e11f)
+HEAD 52b78cf47bd9449de59a34c5b9ddf8d364519e4f
+224
+GPU 0: NVIDIA H200 (UUID: GPU-e3c9d1b3-66b1-b477-2aba-f473ed311819)
 [compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] gpt-oss-20b-tokenization-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
@@ -19,26 +19,41 @@ GPU 0: NVIDIA H200 (UUID: GPU-69e693c1-7b34-1c46-feb6-a3496b14e11f)
 }
 
 
+Downloading bytes:           |  0.00B            [A
+
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s][A
+
+Reconstructing (incomplete total...):   0%|          |  0.00B / 1.81kB            [A
+
+Reconstructing (incomplete total...):   0%|          | 1.81kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 1.81kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 1.81kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 38.5kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 38.7kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 38.7kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 51.9kB / 27.9MB            [A
+
+Reconstructing (incomplete total...):   0%|          | 68.6kB / 27.9MB            [A
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 14.40it/s]
 
 
+Downloading bytes: ██████████| 7.36MB,   ???B/s  [A
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Download complete: ██████████| 7.36MB,   ???B/s  [A
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/warm-up-head
 
+Reconstruction complete: 100%|██████████| 27.9MB / 27.9MB,   ???B/s               [A
+Download complete: ██████████| 7.36MB,   ???B/s  
 
+Reconstruction complete: 100%|██████████| 27.9MB / 27.9MB,   ???B/s  
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/warm-up-base
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-1
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-1
@@ -46,9 +61,9 @@ GPU 0: NVIDIA H200 (UUID: GPU-69e693c1-7b34-1c46-feb6-a3496b14e11f)
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-2
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-3
 [compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-3
-gpt-oss-20b-tokenization-cpu16: base db5cca3f2f52, head 41a1b4a5d2d4
+gpt-oss-20b-tokenization-cpu16: base db5cca3f2f52, head 52b78cf47bd9
 CPU only: 16 map workers on CPUs 0-15
 point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   3,823,955.6        18,530,355.8    4.846  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 4.846 (+384.6%, 1 points outside noise)
+whole sample                   4,113,497.3        18,741,721.0    4.556  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 4.556 (+355.6%, 1 points outside noise)
 [compare] wrote /tmp/ref/results/gpt-oss-20b-tokenization-cpu16/result.json
