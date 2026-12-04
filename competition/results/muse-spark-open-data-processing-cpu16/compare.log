@@ -1,0 +1,50 @@
+HEAD 8e9c538aa6091c83d69fcf78281e626b78415e03
+224
+GPU 0: NVIDIA H200 (UUID: GPU-b8328521-ecbe-c64a-61bc-a02c057ed85a)
+[compare] scratch root /tmp/ref (from REF_ROOT)
+[compare] muse-spark-open-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[compare] muse-spark-open-data-processing-cpu16 whole sample head in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/warm-up-head
+
+
+[compare] muse-spark-open-data-processing-cpu16 whole sample base in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/warm-up-base
+[compare] muse-spark-open-data-processing-cpu16 whole sample base in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/base-1
+[compare] muse-spark-open-data-processing-cpu16 whole sample head in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/head-1
+[compare] muse-spark-open-data-processing-cpu16 whole sample head in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/head-2
+[compare] muse-spark-open-data-processing-cpu16 whole sample base in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/base-2
+[compare] muse-spark-open-data-processing-cpu16 whole sample base in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/base-3
+[compare] muse-spark-open-data-processing-cpu16 whole sample head in /tmp/ref/results/muse-spark-open-data-processing-cpu16/sample/head-3
+muse-spark-open-data-processing-cpu16: base db5cca3f2f52, head 8e9c538aa609
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       4,295.3            13,274.9    3.091  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 3.091 (+209.1%, 1 points outside noise)
+[compare] wrote /tmp/ref/results/muse-spark-open-data-processing-cpu16/result.json
