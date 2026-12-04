@@ -78,7 +78,8 @@ tokenizer whose truncation, padding or special-token splitting differs from its 
 is checked against the tokenizer only on a fixed probe set; on the kit's rows the batch digests matched the base's on
 every repeat. Without gigatoken, or with `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with `encode_batch_fast`.
 `compare.log` does not show which encoder a launch used; the `Dockerfile` installs the `gigatoken` extra into the Halo
-image. Peak memory of a bake was not measured. Training steps are untouched.
+image. gigatoken sizes its thread pool to the CPUs the process may use, not to the worker count; a worker count of 1
+runs it on one thread. Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
