@@ -3,8 +3,9 @@
 For the tokenizer of each of the seven preparation rows we enter (at the revision the kit pins) and the first --docs
 documents of the rows' FineWeb-Edu sample, each run is a fresh process (cold caches) that encodes every document once, either as
 `build_text_batch_processor` does (`encode_batch_fast` on --threads threads, four chunks a thread) or with
-`gigatoken.Tokenizer(...).encode_batch_list`, pinned to the first --threads CPUs. Needs tokenizers, transformers,
-gigatoken, pyarrow and huggingface_hub (all in the Halo image) and HF_TOKEN for the gated tokenizers.
+`gigatoken.Tokenizer(...).encode_batch_list`, pinned to the first --threads CPUs, with TOKENIZERS_PARALLELISM=false as
+in a Halo process. Needs tokenizers, transformers, gigatoken, pyarrow and huggingface_hub (all in the Halo image) and
+HF_TOKEN for the gated tokenizers.
 
     python competition/encoder_comparison/compare_encoders.py --out-dir /tmp/encoders [--threads 8] [--runs 5]
 """
@@ -121,7 +122,13 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     data, paths = fetch(out_dir, args.docs)
-    env = {**os.environ, "RAYON_NUM_THREADS": str(args.threads), "HF_HUB_OFFLINE": "1"}
+    # TOKENIZERS_PARALLELISM=false as `import halo` sets it (halo/__init__.py), for both encoders.
+    env = {
+        **os.environ,
+        "RAYON_NUM_THREADS": str(args.threads),
+        "HF_HUB_OFFLINE": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+    }
     with open("/proc/cpuinfo") as handle:
         cpu = next((line.split(":", 1)[1].strip() for line in handle if line.startswith("model name")), "unknown")
     print(  # noqa: T201
