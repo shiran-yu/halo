@@ -45,6 +45,7 @@ from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
 from halo.model_loading.tokenizer_backend import (
     GigatokenTokenizerProxy,
+    find_text_bake_gigatoken,
     install_processor_backend,
     resolve_tokenizer_backend,
 )
@@ -267,6 +268,7 @@ def tokenize_dataset(
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
             num_threads=resolve_map_num_proc(config.num_proc),
+            gigatoken_tokenizer=find_text_bake_gigatoken(tokenizer),
         )
         map_kwargs = {"num_proc": 1, "batched": True, "batch_size": _TEXT_BATCH_ROWS}
     else:
