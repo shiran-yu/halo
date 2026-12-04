@@ -3,8 +3,8 @@
 """A/B of exact speed-ups to M2's batched text bake, in one H100 container, CPUs 0-15, Halo's default
 TOKENIZERS_PARALLELISM=false: a larger BPE word cache, an Arrow list build instead of fromiter + insert, and one batch
 instead of 16k-row batches. Every timed run loads a fresh tokenizer (a cold cache, as a real bake has) and its output
-must equal M2's byte for byte. Not an official measurement. Run: keyfob run modal-token-id=MODAL_TOKEN_ID
-modal-token-secret=MODAL_TOKEN_SECRET -- .venv/bin/modal run src/modal_encode_ab.py
+must equal M2's byte for byte. Not an official measurement. Run: HALO_CHECKOUT=<a Halo checkout> modal run
+modal_encode_ab.py
 """
 
 import os
@@ -14,7 +14,7 @@ os.environ.setdefault("MODAL_IMAGE_BUILDER_VERSION", "2025.06")
 import modal
 
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
-CHECKOUT = "/home/shiran/code/comps/halo/halo-private"
+CHECKOUT = os.environ["HALO_CHECKOUT"]  # local Halo checkout to mount (a fixed local path when it ran)
 SAMPLE = (
     "/mnt/halo/reference/qwen3-4b-tokenization-cpu16/data/samples/"
     "HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet"

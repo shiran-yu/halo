@@ -11,4 +11,6 @@ FineWeb-Edu sample. They are not kit measurements. "M2" is the batched path befo
 | `modal_encode_ab.py` | `encode_ab.log` | The Arrow build against M2's NumPy pass (100,000 documents) |
 
 They read the sample from a Modal volume that an earlier kit run filled, and two of them mount a local checkout of the
-fork as it was that day (`CHECKOUT`), so they document the measurements and are not a step of the reproduction.
+fork as it was that day (`HALO_CHECKOUT`), so they document the measurements and are not a step of the reproduction.
+Local paths, Modal app URLs and the local key wrapper in the run line were removed from the scripts and logs; nothing
+else was changed.
