@@ -1,6 +1,7 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import importlib.metadata
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
@@ -270,6 +271,17 @@ def _encode_text_rows_gigatoken(
     return pa.ListArray.from_arrays(row_offsets, tokens), np.repeat(is_text.astype(np.int8), row_lengths)
 
 
+def _encoder_identity(gigatoken_tokenizer: "gigatoken.Tokenizer | None") -> str:
+    """The batched bake's encoder and its version, which key its map cache: gigatoken matches the wrapper only on the
+    probes, and neither encoder's ids are pinned across its versions."""
+    if gigatoken_tokenizer is None:
+        return f"encode_batch_fast tokenizers {importlib.metadata.version('tokenizers')}"
+    try:
+        return f"gigatoken {importlib.metadata.version('gigatoken')}"
+    except importlib.metadata.PackageNotFoundError:  # imported from a source tree, with no dist-info
+        return "gigatoken unknown"
+
+
 def build_text_batch_processor(
     tokenizer: PreTrainedTokenizer,
     max_length: int,
@@ -286,19 +298,23 @@ def build_text_batch_processor(
     wrapper's call would."""
     eos_id = tokenizer.eos_token_id if append_eos else None
     cap = (max_length - (eos_id is not None)) if truncate else None
+    encoder = _encoder_identity(gigatoken_tokenizer)
 
-    # Defaults, not closure cells: a map's cache key reads the closure, and the thread count does not change the rows.
-    # The caller keys the encoder through ``cache_key_extras``.
+    # A map's cache key reads the closure, so ``encoder`` both picks the path and keys it; the thread count, which
+    # changes no row, and the gigatoken tokenizer ``encoder`` names are defaults the key skips.
     def process_batch(
         batch: pa.Table | dict[str, list],
         *,
         num_threads: int = num_threads,
         gigatoken_tokenizer: "gigatoken.Tokenizer | None" = gigatoken_tokenizer,
     ) -> pa.Table:
-        texts = batch[text_field]
-        if isinstance(texts, list):  # a Python batch: the column's feature decodes in Python (a Json column)
+        # No ``text_field`` column is null text: every row is rejected, as the row processor's ``row.get`` rejects it.
+        if isinstance(batch, pa.Table):
+            texts = batch[text_field] if text_field in batch.column_names else pa.chunked_array([pa.nulls(len(batch))])
+        else:  # a Python batch: the column's feature decodes in Python (a Json column)
+            texts = batch[text_field] if text_field in batch else [None] * len(next(iter(batch.values()), ()))
             texts = pa.chunked_array([pa.array([t if isinstance(t, str) else None for t in texts], pa.large_string())])
-        if gigatoken_tokenizer is not None:
+        if encoder.startswith("gigatoken"):
             # None leaves gigatoken's own choice, serial inside a forked worker where its pool would hang.
             parallel = None if num_threads > 1 else False
             parts = [_encode_text_rows_gigatoken(gigatoken_tokenizer, eos_id, cap, parallel, texts)]

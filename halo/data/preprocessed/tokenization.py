@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+import pyarrow as pa
 import torch
 from datasets import Dataset, Features, Value
 from datasets.arrow_dataset import transmit_format
@@ -42,12 +43,12 @@ from halo.data.vlm_render import (
     resolve_image_token_ids,
     run_vlm_processor,
 )
+from halo.env import env_flag
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
 from halo.model_loading.tokenizer_backend import (
-    GIGATOKEN_ENCODER,
     GigatokenTokenizerProxy,
-    find_text_bake_gigatoken,
+    build_equivalence_probes,
     install_processor_backend,
     resolve_tokenizer_backend,
 )
@@ -56,6 +57,11 @@ from halo.model_loading.tokenizer_setup import (
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
+
+try:
+    import gigatoken
+except ImportError:
+    gigatoken = None
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +83,7 @@ _LABEL_PROBE_ROWS = 64
 # Text rows a batched tokenize map hands the encoder threads at once.
 _TEXT_BATCH_ROWS = 16_384
 
-# What ``tokenizer(text)`` runs between the wrapper and its Rust tokenizer; a class overriding one may change the ids.
+# What ``tokenizer(text)`` runs between the wrapper and its Rust tokenizer; an override of one may change the ids.
 _WRAPPER_ENCODE_METHODS = (
     "__call__",
     "_get_padding_truncation_strategies",
@@ -179,7 +185,8 @@ def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
 def _batch_encoding_refusal(tokenizer: PreTrainedTokenizer) -> str | None:
     """Why the Rust tokenizer cannot encode the text bake directly, else None. It stands in for the fast tokenizer's
     own call, which lifts backend truncation and padding and sets ``encode_special_tokens`` from
-    ``split_special_tokens`` first; a subclass's override of that call is refused, not assumed equal."""
+    ``split_special_tokens`` first; an override of a step of that call, on the class or the instance, is refused, not
+    assumed equal."""
     if isinstance(tokenizer, GigatokenTokenizerProxy):
         return "tokenizer_backend gigatoken encodes through its own proxy"
     backend = getattr(tokenizer, "backend_tokenizer", None)
@@ -188,7 +195,8 @@ def _batch_encoding_refusal(tokenizer: PreTrainedTokenizer) -> str | None:
     overridden = [
         name
         for name in _WRAPPER_ENCODE_METHODS
-        if getattr(type(tokenizer), name, None) is not getattr(PreTrainedTokenizerFast, name, None)
+        if name in vars(tokenizer)
+        or getattr(type(tokenizer), name, None) is not getattr(PreTrainedTokenizerFast, name, None)
     ]
     if overridden:
         return f"{type(tokenizer).__name__} overrides {', '.join(overridden)} of the fast tokenizer"
@@ -197,6 +205,62 @@ def _batch_encoding_refusal(tokenizer: PreTrainedTokenizer) -> str | None:
     if backend.encode_special_tokens != getattr(tokenizer, "split_special_tokens", False):
         return "its Rust tokenizer's encode_special_tokens differs from split_special_tokens"
     return None
+
+
+def _gigatoken_divergence(
+    tokenizer: PreTrainedTokenizer, gigatoken_tokenizer: "gigatoken.Tokenizer", config: PreprocessingConfig
+) -> str | None:
+    """The first equivalence probe on which the bake's own call through ``gigatoken_tokenizer`` returns other ids than
+    ``tokenizer(text, add_special_tokens=False)``, or the error that call raises, described; else None. An error of
+    ``tokenizer`` itself raises."""
+    probes = build_equivalence_probes(tokenizer)
+    expected = tokenizer(probes, add_special_tokens=False, truncation=False)["input_ids"]
+    # Uncut and unclosed, so each row holds a probe's ids as the bake's call returns them.
+    processor = build_text_batch_processor(
+        tokenizer,
+        max_length=config.max_length,
+        append_eos=False,
+        truncate=False,
+        num_threads=resolve_map_num_proc(config.num_proc),
+        gigatoken_tokenizer=gigatoken_tokenizer,
+    )
+    try:
+        actual = processor(pa.table({"text": probes}))["input_ids"].to_pylist()
+    # Not narrowable: whatever the optional encoder raises on the bake's call, encode_batch_fast bakes the rows.
+    except Exception as exc:
+        first_line = str(exc).partition("\n")[0]
+        return f"it fails on the probes ({type(exc).__name__}: {first_line})"
+    for text, want, got in zip(probes, expected, actual, strict=True):
+        if want != got:
+            return f"it diverges on probe {text[:60]!r}: {want[:10]}... != {got[:10]}..."
+    return None
+
+
+def find_text_bake_gigatoken(
+    tokenizer: PreTrainedTokenizer, config: PreprocessingConfig
+) -> "gigatoken.Tokenizer | None":
+    """gigatoken's tokenizer for the batched text bake of ``config``, where ``HALO_TEXT_BAKE_GIGATOKEN`` is on and the
+    bake's own call through it encodes every equivalence probe as ``tokenizer(text, add_special_tokens=False)`` does;
+    else None, with the reason logged."""
+    if not env_flag("HALO_TEXT_BAKE_GIGATOKEN", True):
+        refusal = "HALO_TEXT_BAKE_GIGATOKEN is off"
+    elif gigatoken is None:
+        refusal = "it is not installed"
+    else:
+        try:
+            gigatoken_tokenizer = gigatoken.Tokenizer(tokenizer)
+        # Not narrowable: gigatoken raises RuntimeError on a model it lacks (WordPiece), and the tokenizer's ``to_str``
+        # a bare Exception on a custom Python component; encode_batch_fast encodes both.
+        except Exception as exc:
+            first_line = str(exc).partition("\n")[0]
+            refusal = f"it cannot load the tokenizer ({type(exc).__name__}: {first_line})"
+        else:
+            refusal = _gigatoken_divergence(tokenizer, gigatoken_tokenizer, config)
+    if refusal is not None:
+        logger.info("The batched text bake encodes with the Rust tokenizer, not gigatoken: %s.", refusal)
+        return None
+    logger.info("The batched text bake encodes with gigatoken (IDs verified against %s).", tokenizer.name_or_path)
+    return gigatoken_tokenizer
 
 
 @transmit_format
@@ -285,15 +349,8 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode != "text":
-        refusal = "chat rows render one by one"
-    elif config.text_field not in dataset.column_names:
-        # The row map rejects every row, so the split fails with the causes _drop_rejected_rows names.
-        refusal = f"the split has no {config.text_field!r} column"
-    else:
-        refusal = _batch_encoding_refusal(tokenizer)
+    refusal = _batch_encoding_refusal(tokenizer) if config.mode == "text" else "chat rows render one by one"
     if refusal is None:
-        gigatoken_tokenizer = find_text_bake_gigatoken(tokenizer)
         # One process: its threads encode with one tokenizer, where every map worker would rebuild its own copy.
         processor = build_text_batch_processor(
             tokenizer,
@@ -302,18 +359,12 @@ def tokenize_dataset(
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
             num_threads=resolve_map_num_proc(config.num_proc),
-            gigatoken_tokenizer=gigatoken_tokenizer,
+            gigatoken_tokenizer=find_text_bake_gigatoken(tokenizer, config),
         )
         # Arrow batches give gigatoken the text column with no Python string per row; a Json feature decodes in Python.
         arrow_text = isinstance(dataset.features.get(config.text_field), Value)
         map_rows = _map_arrow_batches if arrow_text else coordinated_map
-        encoder = "encode_batch_fast" if gigatoken_tokenizer is None else GIGATOKEN_ENCODER
-        map_kwargs = {
-            "num_proc": 1,
-            "batched": True,
-            "batch_size": _TEXT_BATCH_ROWS,
-            "cache_key_extras": {"text_encoder": encoder},
-        }
+        map_kwargs = {"num_proc": 1, "batched": True, "batch_size": _TEXT_BATCH_ROWS}
     else:
         if config.mode == "text":
             logger.info(f"Tokenizing {split_name} row by row: {refusal}")

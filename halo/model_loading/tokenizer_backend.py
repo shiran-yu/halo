@@ -1,14 +1,10 @@
 """Pluggable text→ids backend for dataset tokenization: ``hf`` (default), or ``gigatoken`` (optional extra), a proxy
-encoding through gigatoken's Rust encoder after verifying on a probe set that both produce identical ids. The batched
-text bake on ``hf`` takes gigatoken's encoder where it matches on the same probe set."""
+encoding through gigatoken's Rust encoder after verifying on a probe set that both produce identical ids."""
 
 from __future__ import annotations
 
-import importlib.metadata
 import logging
 from typing import TYPE_CHECKING, Any, Literal, get_args
-
-from halo.env import env_flag
 
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizer
@@ -22,9 +18,6 @@ logger = logging.getLogger(__name__)
 
 TokenizerBackend = Literal["hf", "gigatoken"]
 TOKENIZER_BACKENDS: tuple[str, ...] = get_args(TokenizerBackend)
-
-# Keys the text bake's map cache: ids equal on the probes are not proven equal on every corpus, nor across versions.
-GIGATOKEN_ENCODER = None if gigatoken is None else f"gigatoken {importlib.metadata.version('gigatoken')}"
 
 _PROBE_TEXTS = (
     "The quick brown fox jumps over the lazy dog. 12345",
@@ -86,7 +79,9 @@ class GigatokenTokenizerProxy:
         return (_rebuild_proxy, (self._wrapped,))
 
 
-def _equivalence_probes(tokenizer: PreTrainedTokenizer) -> list[str]:
+def build_equivalence_probes(tokenizer: PreTrainedTokenizer) -> list[str]:
+    """The texts on which a gigatoken encoder must return ``tokenizer``'s ids: fixed probes, ``tokenizer``'s special
+    tokens joined, and a rendered chat turn where it has a template."""
     probes = list(_PROBE_TEXTS)
     special_tokens = [tok for tok in tokenizer.all_special_tokens if isinstance(tok, str)]
     if special_tokens:
@@ -109,7 +104,7 @@ def _equivalence_probes(tokenizer: PreTrainedTokenizer) -> list[str]:
 
 def _verify_backend_equivalence(tokenizer: PreTrainedTokenizer, proxy: GigatokenTokenizerProxy) -> None:
     """Raise if the proxy and the HF tokenizer disagree on any probe's token IDs, untruncated or truncated."""
-    for text in _equivalence_probes(tokenizer):
+    for text in build_equivalence_probes(tokenizer):
         for add_special_tokens in (False, True):
             for extra in ({}, {"truncation": True, "max_length": _TRUNCATION_PROBE_LENGTH}):
                 expected = tokenizer(text, add_special_tokens=add_special_tokens, **extra)["input_ids"]
@@ -137,46 +132,6 @@ def resolve_tokenizer_backend(tokenizer: PreTrainedTokenizer, backend: str) -> P
     _verify_backend_equivalence(tokenizer, proxy)
     logger.info("Tokenizing with the gigatoken backend (IDs verified against %s).", tokenizer.name_or_path)
     return proxy
-
-
-def _raw_encoding_divergence(tokenizer: PreTrainedTokenizer, gigatoken_tokenizer: gigatoken.Tokenizer) -> str | None:
-    """The first probe on which ``gigatoken_tokenizer.encode_batch`` and ``tokenizer(text, add_special_tokens=False)``
-    return different ids, described, else None."""
-    probes = _equivalence_probes(tokenizer)
-    expected = tokenizer(probes, add_special_tokens=False, truncation=False)["input_ids"]
-    for text, want, got in zip(probes, expected, gigatoken_tokenizer.encode_batch(probes).to_list(), strict=True):
-        if want != got:
-            return f"it diverges on probe {text[:60]!r}: {want[:10]}... != {got[:10]}..."
-    return None
-
-
-def find_text_bake_gigatoken(tokenizer: PreTrainedTokenizer) -> gigatoken.Tokenizer | None:
-    """gigatoken's tokenizer for the batched text bake, where ``HALO_TEXT_BAKE_GIGATOKEN`` is on and it encodes every
-    equivalence probe as ``tokenizer(text, add_special_tokens=False)`` does; else None, with the reason logged."""
-    if not env_flag("HALO_TEXT_BAKE_GIGATOKEN", True):
-        refusal = "HALO_TEXT_BAKE_GIGATOKEN is off"
-    elif gigatoken is None:
-        refusal = "it is not installed"
-    else:
-        try:
-            gigatoken_tokenizer = gigatoken.Tokenizer(tokenizer)
-        # Not narrowable: gigatoken raises RuntimeError on a model it lacks (WordPiece), and the tokenizer's ``to_str``
-        # a bare Exception on a custom Python component; encode_batch_fast encodes both.
-        except Exception as exc:
-            first_line = str(exc).partition("\n")[0]
-            refusal = f"it cannot load the tokenizer ({type(exc).__name__}: {first_line})"
-        else:
-            try:
-                refusal = _raw_encoding_divergence(tokenizer, gigatoken_tokenizer)
-            # Not narrowable either: whatever the optional encoder raises on a probe, encode_batch_fast bakes the rows.
-            except Exception as exc:
-                first_line = str(exc).partition("\n")[0]
-                refusal = f"it fails on the probes ({type(exc).__name__}: {first_line})"
-    if refusal is not None:
-        logger.info("The batched text bake encodes with the Rust tokenizer, not gigatoken: %s.", refusal)
-        return None
-    logger.info("The batched text bake encodes with gigatoken (IDs verified against %s).", tokenizer.name_or_path)
-    return gigatoken_tokenizer
 
 
 def install_processor_backend(processor: Any, backend: str) -> Any:
