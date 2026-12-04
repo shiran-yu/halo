@@ -1,10 +1,13 @@
 """Pluggable text→ids backend for dataset tokenization: ``hf`` (default), or ``gigatoken`` (optional extra), a proxy
-encoding through gigatoken's Rust encoder after verifying on a probe set that both produce identical ids."""
+encoding through gigatoken's Rust encoder after verifying on a probe set that both produce identical ids. The batched
+text bake on ``hf`` takes gigatoken's encoder where it matches on the same probe set."""
 
 from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING, Any, Literal, get_args
+
+from halo.env import env_flag
 
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizer
@@ -130,6 +133,41 @@ def resolve_tokenizer_backend(tokenizer: PreTrainedTokenizer, backend: str) -> P
     _verify_backend_equivalence(tokenizer, proxy)
     logger.info("Tokenizing with the gigatoken backend (IDs verified against %s).", tokenizer.name_or_path)
     return proxy
+
+
+def _raw_encoding_divergence(tokenizer: PreTrainedTokenizer, gigatoken_tokenizer: gigatoken.Tokenizer) -> str | None:
+    """The first probe on which ``gigatoken_tokenizer.encode_batch`` and ``tokenizer(text, add_special_tokens=False)``
+    return different ids, described, else None."""
+    probes = _equivalence_probes(tokenizer)
+    expected = tokenizer(probes, add_special_tokens=False, truncation=False)["input_ids"]
+    for text, want, got in zip(probes, expected, gigatoken_tokenizer.encode_batch(probes).to_list(), strict=True):
+        if want != got:
+            return f"it diverges on probe {text[:60]!r}: {want[:10]}... != {got[:10]}..."
+    return None
+
+
+def find_text_bake_gigatoken(tokenizer: PreTrainedTokenizer) -> gigatoken.Tokenizer | None:
+    """gigatoken's tokenizer for the batched text bake, where ``HALO_TEXT_BAKE_GIGATOKEN`` is on and it encodes every
+    equivalence probe as ``tokenizer(text, add_special_tokens=False)`` does; else None, with the reason logged."""
+    if not env_flag("HALO_TEXT_BAKE_GIGATOKEN", True):
+        refusal = "HALO_TEXT_BAKE_GIGATOKEN is off"
+    elif gigatoken is None:
+        refusal = "it is not installed"
+    else:
+        try:
+            gigatoken_tokenizer = gigatoken.Tokenizer(tokenizer)
+        # Not narrowable: gigatoken raises RuntimeError on a model it lacks (WordPiece), and the tokenizer's ``to_str``
+        # a bare Exception on a custom Python component; encode_batch_fast encodes both.
+        except Exception as exc:
+            first_line = str(exc).partition("\n")[0]
+            refusal = f"it cannot load the tokenizer ({type(exc).__name__}: {first_line})"
+        else:
+            refusal = _raw_encoding_divergence(tokenizer, gigatoken_tokenizer)
+    if refusal is not None:
+        logger.info("The batched text bake encodes with the Rust tokenizer, not gigatoken: %s.", refusal)
+        return None
+    logger.info("The batched text bake encodes with gigatoken (IDs verified against %s).", tokenizer.name_or_path)
+    return gigatoken_tokenizer
 
 
 def install_processor_backend(processor: Any, backend: str) -> Any:
