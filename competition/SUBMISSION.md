@@ -42,7 +42,7 @@ gain 1.4958 with our earlier head e29565fe, which also held a `bfd` packer we ha
 branch, `competition/results/`): the rates vary between containers.
 
 The seven rows we enter, one per track, were each measured in three containers at e7e4414b. Each manifest enters the
-run with the median gain, a rule we fixed before the two reruns, and `competition/results/<row>/runs/` holds all three
+run with the median gain (below the first run's on four of the seven rows, above it on one), and `competition/results/<row>/runs/` holds all three
 runs. This row: gain 1.5618 (job 6b11f085), 1.4095 (6b1200e4, entered) and 1.2461 (6b12072e). One row's gain moves by
 as much as 0.48 between containers on the same code.
 
@@ -60,7 +60,7 @@ python scripts/benchmarks/reference/compare.py measure inkling2-small-data-proce
 ```
 
 Run it in the Halo image from the root of a checkout of `base_commit` and of this branch, each with its own
-`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 35.7 s from
+`--root`. The row needs no GPU; we measured on an H200 host. The change's measured launches took a median 35.5 s from
 launch to exit; a run from an empty scratch root and HF cache was not timed, so `run.minutes` is null.
 
 ## What it builds on
@@ -71,8 +71,8 @@ Nothing outside Halo and its pinned dependencies.
 
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
-as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
-runs with the GIL released. Peak memory of a bake was not measured. Training steps are untouched.
+as before. The encoder threads share one process, so the gain should depend on how much of the encode the Rust tokenizer
+runs with the GIL released (not measured). Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
