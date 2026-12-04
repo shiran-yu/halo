@@ -1,6 +1,7 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import hashlib
 import importlib.metadata
 import itertools
 from collections.abc import Callable
@@ -277,14 +278,16 @@ def _unicode_16_17_rows(texts: pa.ChunkedArray, num_threads: int) -> np.ndarray:
     as_bytes = pc.cast(texts, pa.large_binary())
     with ThreadPoolExecutor(num_threads) as pool:
         matches = pool.map(functools.partial(pc.match_substring_regex, as_bytes), _UNICODE_16_17_LEADS)
-        candidates = np.flatnonzero(pc.fill_null(functools.reduce(pc.or_, matches), False).to_numpy())
+        candidates = np.flatnonzero(
+            pc.fill_null(functools.reduce(pc.or_, matches), False).to_numpy(zero_copy_only=False)
+        )
     if candidates.size:
         found = pc.match_substring_regex(pc.cast(as_bytes.take(candidates), pa.large_string()), _UNICODE_16_17_CLASS)
-        rows[candidates] = pc.fill_null(found, False).to_numpy()
+        rows[candidates] = pc.fill_null(found, False).to_numpy(zero_copy_only=False)
     return rows
 
 
-def _encode_text_rows_gigatoken(
+def encode_text_rows_gigatoken(
     gigatoken_tokenizer: "gigatoken.Tokenizer",
     eos_id: int | None,
     cap: int | None,
@@ -331,7 +334,9 @@ def _encoder_identity(gigatoken_tokenizer: "gigatoken.Tokenizer | None") -> str:
         version = importlib.metadata.version("gigatoken")
     except importlib.metadata.PackageNotFoundError:  # imported from a source tree, with no dist-info
         version = "unknown"
-    return f"gigatoken {version}, Unicode 16.0/17.0 rows by {encode_batch_fast}"
+    # The map's cache key reads no module constant, so the guarded ranges are hashed in.
+    ranges = hashlib.sha256(repr(_UNICODE_16_17).encode()).hexdigest()[:8]
+    return f"gigatoken {version}, Unicode 16.0/17.0 rows {ranges} by {encode_batch_fast}"
 
 
 def build_text_batch_processor(
@@ -347,7 +352,9 @@ def build_text_batch_processor(
     ones: the same rows as Arrow columns, encoded by the Rust tokenizer on ``num_threads`` threads, which release the
     GIL, without the character offsets the wrapper's call computes, or by ``gigatoken_tokenizer`` in one call per batch
     on its own thread pool, one thread at ``num_threads=1``, save the rows holding a Unicode 16.0 or 17.0 code point,
-    which the Rust tokenizer encodes. The caller checks that the encoder returns the ids the wrapper's call would."""
+    which the Rust tokenizer encodes with ``encode_batch_fast`` on its own Rayon pool, whatever ``num_threads``.
+    ``gigatoken_tokenizer`` must be ``gigatoken.Tokenizer(tokenizer)``: the cache key does not tell two apart. The
+    caller checks that the encoder returns the ids the wrapper's call would."""
     eos_id = tokenizer.eos_token_id if append_eos else None
     cap = (max_length - (eos_id is not None)) if truncate else None
     encoder = _encoder_identity(gigatoken_tokenizer)
@@ -376,13 +383,11 @@ def build_text_batch_processor(
                 order = np.argsort(guarded, kind="stable")
                 texts = pc.cast(texts, pa.large_string())  # string_view has no filter kernel
                 parts = [
-                    _encode_text_rows_gigatoken(
-                        gigatoken_tokenizer, eos_id, cap, parallel, pc.filter(texts, ~guarded)
-                    ),
+                    encode_text_rows_gigatoken(gigatoken_tokenizer, eos_id, cap, parallel, pc.filter(texts, ~guarded)),
                     _encode_text_rows(tokenizer.backend_tokenizer, eos_id, cap, pc.filter(texts, guarded).to_pylist()),
                 ]
             else:
-                parts = [_encode_text_rows_gigatoken(gigatoken_tokenizer, eos_id, cap, parallel, texts)]
+                parts = [encode_text_rows_gigatoken(gigatoken_tokenizer, eos_id, cap, parallel, texts)]
         else:
             texts = texts.to_pylist()
             # Bound here, not in a nested function: the cache key reads this closure, a nested function by source.

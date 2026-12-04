@@ -31,6 +31,7 @@ from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
     build_text_batch_processor,
     build_text_row_processor,
+    encode_text_rows_gigatoken,
     text_render_kwargs,
 )
 from halo.data.pipeline.vlm_rows import build_vlm_history
@@ -213,24 +214,20 @@ def _gigatoken_divergence(
     """The first equivalence probe on which the bake's own call through ``gigatoken_tokenizer`` returns other ids than
     ``tokenizer(text, add_special_tokens=False)``, or the error that call raises, described; else None. An error of
     ``tokenizer`` itself raises."""
-    probes = build_equivalence_probes(tokenizer)
+    # An empty probe would be the bake's rejection row [0], where the wrapper returns [].
+    probes = [text for text in build_equivalence_probes(tokenizer) if text]
     expected = tokenizer(probes, add_special_tokens=False, truncation=False)["input_ids"]
-    # Uncut and unclosed, so each row holds a probe's ids as the bake's call returns them.
-    processor = build_text_batch_processor(
-        tokenizer,
-        max_length=config.max_length,
-        append_eos=False,
-        truncate=False,
-        num_threads=resolve_map_num_proc(config.num_proc),
-        gigatoken_tokenizer=gigatoken_tokenizer,
-    )
+    # Not the bake's processor: its Unicode 16.0/17.0 guard would hand some probes to encode_batch_fast.
+    parallel = None if resolve_map_num_proc(config.num_proc) > 1 else False
+    texts = pa.chunked_array([pa.array(probes, pa.large_string())])
     try:
-        actual = processor(pa.table({"text": probes}))["input_ids"].to_pylist()
+        # Uncut and unclosed, so each row holds a probe's ids as the bake's call returns them.
+        actual, _ = encode_text_rows_gigatoken(gigatoken_tokenizer, None, None, parallel, texts)
     # Not narrowable: whatever the optional encoder raises on the bake's call, encode_batch_fast bakes the rows.
     except Exception as exc:
         first_line = str(exc).partition("\n")[0]
         return f"it fails on the probes ({type(exc).__name__}: {first_line})"
-    for text, want, got in zip(probes, expected, actual, strict=True):
+    for text, want, got in zip(probes, expected, actual.to_pylist(), strict=True):
         if want != got:
             return f"it diverges on probe {text[:60]!r}: {want[:10]}... != {got[:10]}..."
     return None

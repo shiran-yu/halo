@@ -7,8 +7,10 @@ import copy
 import importlib.metadata
 import logging
 import unicodedata
+from types import SimpleNamespace
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pytest
 from datasets import Dataset, Features
 from datasets.features import Json
@@ -130,6 +132,18 @@ class _WholeText:
         pass
 
 
+class _WrapperIdsGigatoken:
+    """A stand-in for gigatoken's tokenizer returning the wrapper's ids, one more for ``token`` where given."""
+
+    def __init__(self, tokenizer, token: str | None = None):
+        self._tokenizer = tokenizer
+        self._wrong_id = tokenizer.convert_tokens_to_ids(token) if token else None
+
+    def encode_batch(self, texts, parallel=None):
+        rows = self._tokenizer(text_rows.ak.to_list(texts), add_special_tokens=False)["input_ids"]
+        return text_rows.ak.Array([[i + (i == self._wrong_id) for i in row] for row in rows])
+
+
 @pytest.fixture(autouse=True)
 def _isolated_datasets_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "hf_datasets"))
@@ -166,12 +180,13 @@ def test_tokenize_dataset_bakes_text_in_batches_as_row_by_row(tokenizer, monkeyp
     else:
         monkeypatch.setattr(tokenization, "gigatoken", None)
     gigatoken_batches = []
-    encode_with_gigatoken = text_rows._encode_text_rows_gigatoken
-    monkeypatch.setattr(
-        text_rows,
-        "_encode_text_rows_gigatoken",
-        lambda *args: gigatoken_batches.append(args[-1]) or encode_with_gigatoken(*args),
-    )
+    encode_with_gigatoken = text_rows.encode_text_rows_gigatoken
+    for module in (text_rows, tokenization):
+        monkeypatch.setattr(
+            module,
+            "encode_text_rows_gigatoken",
+            lambda *args: gigatoken_batches.append(args[-1]) or encode_with_gigatoken(*args),
+        )
     dataset = Dataset.from_dict({"id": list(range(len(_TEXTS) * 5)), "text": _TEXTS * 5})
     config = PreprocessingConfig(
         model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=2
@@ -307,14 +322,15 @@ def test_gigatoken_alone_diverges_on_unicode_16_text(tokenizer):
     assert all(want != got for want, got in zip(expected, actual, strict=True)), actual
 
 
-@pytest.mark.parametrize("text_type", [pa.string(), pa.string_view()])
+@pytest.mark.parametrize("text_type", [pa.string(), pa.large_string(), pa.string_view()])
 @pytest.mark.parametrize("num_threads", [1, 3])
-@pytest.mark.parametrize(("append_eos", "truncate"), [(True, True), (False, False)])
+@pytest.mark.parametrize(("append_eos", "truncate"), [(True, True), (True, False), (False, True), (False, False)])
 def test_gigatoken_bake_encodes_unicode_16_rows_as_the_wrapper(
     tokenizer, text_type, num_threads, append_eos, truncate
 ):
     """Rows holding a Unicode 16.0 or 17.0 code point take encode_batch_fast and the rest gigatoken, so a batch mixing
-    them bakes the wrapper's rows in their order, a guarded row over the cap and rejection rows included."""
+    them, in one chunk or two, bakes the wrapper's rows in their order, a guarded row over the cap and rejection rows
+    included; so does a batch of guarded rows only."""
     gigatoken = pytest.importorskip("gigatoken")
     kwargs = {"max_length": _MAX_LENGTH, "append_eos": append_eos, "truncate": truncate}
     by_rust = build_text_batch_processor(tokenizer, **kwargs)
@@ -326,11 +342,28 @@ def test_gigatoken_bake_encodes_unicode_16_rows_as_the_wrapper(
     assert any(len(ids) > _MAX_LENGTH for ids in expected["input_ids"].to_pylist()) != truncate, "control: over cap"
     assert by_gigatoken(_batch(texts, text_type)).equals(expected)
     assert by_gigatoken({"text": texts}).equals(expected)
+    two_chunks = pa.table({"text": pa.chunked_array([texts[:4], texts[4:]], text_type)})
+    assert by_gigatoken(two_chunks).equals(expected)
+    guarded_only = [*_UNICODE_16_TEXTS, f"{_UNICODE_16_TEXTS[0]} " * 10]
+    assert by_gigatoken(_batch(guarded_only, text_type)).equals(by_rust(_batch(guarded_only)))
+
+
+def test_tokenize_dataset_bakes_unicode_16_rows_as_row_by_row(tokenizer):
+    """End to end on gigatoken: a corpus holding Unicode 16.0 text bakes the row map's rows."""
+    pytest.importorskip("gigatoken")
+    dataset = Dataset.from_dict({"text": [*_TEXTS, *_UNICODE_16_TEXTS] * 3})
+    config = _config()
+    assert find_text_bake_gigatoken(tokenizer, config) is not None, "control: the bake takes gigatoken"
+    process_row = build_text_row_processor(tokenizer, max_length=_MAX_LENGTH)
+    expected = [row for row in map(process_row, dataset) if is_valid_example(row)]
+    tokenized = tokenize_dataset(dataset, tokenizer, config)
+    assert tokenized[:] == {key: [row[key] for row in expected] for key in ("input_ids", "attention_mask")}
 
 
 def test_a_batch_without_unicode_16_text_is_one_gigatoken_call(tokenizer, monkeypatch):
     """No Unicode 16.0 or 17.0 code point: gigatoken encodes the column as it came and encode_batch_fast nothing, also
-    for older code points that share a guarded one's first two UTF-8 bytes."""
+    for older code points that share a guarded one's first two UTF-8 bytes, which the lead bytes pick and the class
+    clears."""
     gigatoken = pytest.importorskip("gigatoken")
     near_misses = "".join(map(chr, (0x0C5D, 0x0CDD, 0x1ACE, 0x20C0, 0xA7CA, 0xFDC7, 0x1FAE8, 0x1F680)))
     assert all(unicodedata.category(char) != "Cn" for char in near_misses), "control: assigned by Unicode 15.0"
@@ -339,17 +372,26 @@ def test_a_batch_without_unicode_16_text_is_one_gigatoken_call(tokenizer, monkey
     by_gigatoken = build_text_batch_processor(
         tokenizer, max_length=_MAX_LENGTH, num_threads=3, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
     )
-    calls = []
-    encode_with_gigatoken, encode_with_rust = text_rows._encode_text_rows_gigatoken, text_rows._encode_text_rows
+    calls, class_checked = [], []
+    encode_with_gigatoken, encode_with_rust = text_rows.encode_text_rows_gigatoken, text_rows._encode_text_rows
+    match_substring_regex = pc.match_substring_regex
     monkeypatch.setattr(
-        text_rows, "_encode_text_rows_gigatoken", lambda *args: calls.append(args[-1]) or encode_with_gigatoken(*args)
+        text_rows, "encode_text_rows_gigatoken", lambda *args: calls.append(args[-1]) or encode_with_gigatoken(*args)
     )
     monkeypatch.setattr(
         text_rows, "_encode_text_rows", lambda *args: calls.append(args[-1]) or encode_with_rust(*args)
     )
+
+    def spy(strings, pattern, **kwargs):
+        if pattern == text_rows._UNICODE_16_17_CLASS:
+            class_checked.append(strings.to_pylist())
+        return match_substring_regex(strings, pattern, **kwargs)
+
+    monkeypatch.setattr(pc, "match_substring_regex", spy)
     assert by_gigatoken(batch).equals(expected)
     assert len(calls) == 1
     assert calls[0].equals(batch["text"])
+    assert len(class_checked) == 1 and near_misses in class_checked[0], "the lead bytes pick the near misses"
 
 
 def test_the_guard_finds_each_unicode_16_17_code_point_and_none_beside():
@@ -363,6 +405,7 @@ def test_the_guard_finds_each_unicode_16_17_code_point_and_none_beside():
     texts = pa.chunked_array([pa.array([f"x{chr(code_point)}y" for code_point in code_points])])
     found = text_rows._unicode_16_17_rows(texts, num_threads=3)
     assert [code_point for code_point, hit in zip(code_points, found, strict=True) if hit] == sorted(guarded)
+    assert (text_rows._unicode_16_17_rows(texts.chunk(0), num_threads=1) == found).all(), "a plain array too"
 
 
 @pytest.mark.parametrize("encoder", ["encode_batch_fast", "gigatoken"])
@@ -385,26 +428,37 @@ def test_the_thread_count_does_not_key_the_map_cache(tokenizer, encoder):
 def test_the_encoder_and_its_version_key_the_processor_cache(tokenizer, monkeypatch):
     """With no ``cache_key_extras``, gigatoken's processor and encode_batch_fast's name two cache files. Another
     tokenizers version renames both, since gigatoken's bake encodes its guarded rows with encode_batch_fast, and
-    another gigatoken version gigatoken's alone; a gigatoken with no dist-info keys as one of unknown version."""
-    gigatoken = pytest.importorskip("gigatoken")
+    another gigatoken version or other guarded ranges gigatoken's alone; a gigatoken with no dist-info keys as one of
+    unknown version."""
     dataset = Dataset.from_dict({"text": _TEXTS})
+
+    def cache_name(encoder) -> str:
+        return map_cache_file_name(
+            "map",
+            build_text_batch_processor(tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=encoder),
+            dataset,
+            "tokenizing train",
+            {"batched": True},
+        )
+
+    installed_version = importlib.metadata.version
+    by_rust = cache_name(None)
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            importlib.metadata, "version", lambda name: "0.0.1" if name == "tokenizers" else installed_version(name)
+        )
+        assert cache_name(None) != by_rust, "another tokenizers version renames encode_batch_fast's"
+    gigatoken = pytest.importorskip("gigatoken")
     by_gigatoken = gigatoken.Tokenizer(tokenizer)
 
     def cache_names() -> list[str]:
-        return [
-            map_cache_file_name(
-                "map",
-                build_text_batch_processor(tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=encoder),
-                dataset,
-                "tokenizing train",
-                {"batched": True},
-            )
-            for encoder in (None, by_gigatoken)
-        ]
+        return [cache_name(encoder) for encoder in (None, by_gigatoken)]
 
     names = cache_names()
     assert names[0] != names[1]
-    installed_version = importlib.metadata.version
+    with monkeypatch.context() as patch:
+        patch.setattr(text_rows, "_UNICODE_16_17", text_rows._UNICODE_16_17[:-1])
+        assert [new != old for new, old in zip(cache_names(), names, strict=True)] == [False, True], "the ranges"
     for package, renamed in (("tokenizers", [True, True]), ("gigatoken", [False, True])):
         with monkeypatch.context() as patch:
             patch.setattr(
@@ -582,10 +636,10 @@ def test_gigatoken_faulting_only_on_the_bake_call_is_passed_over(tokenizer, monk
     assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
 
 
-def test_an_error_of_the_wrapper_on_the_probes_raises(tokenizer):
+def test_an_error_of_the_wrapper_on_the_probes_raises(tokenizer, monkeypatch):
     """Only gigatoken's own errors pass it over: the HF tokenizer raising on the probes raises, not logged as a
     gigatoken refusal."""
-    pytest.importorskip("gigatoken")
+    monkeypatch.setattr(tokenization, "gigatoken", SimpleNamespace(Tokenizer=lambda _: object()))
 
     def broken_call(self, *args, **kwargs):
         raise RuntimeError("the wrapper is broken")
@@ -594,6 +648,33 @@ def test_an_error_of_the_wrapper_on_the_probes_raises(tokenizer):
     custom.__class__ = type("RaisesAtCall", (type(tokenizer),), {"__call__": broken_call})
     with pytest.raises(RuntimeError, match="the wrapper is broken"):
         find_text_bake_gigatoken(custom, _config())
+
+
+def test_the_probes_reach_gigatoken_past_the_unicode_16_guard(tokenizer, monkeypatch, caplog):
+    """The probes skip the bake's Unicode 16.0/17.0 guard: a gigatoken one id off on ``<|endoftext|>`` is refused,
+    though the one probe holding that token also holds a Unicode 16.0 special token."""
+    pytest.importorskip("awkward")
+    caplog.set_level(logging.INFO, logger=tokenization.__name__)
+    custom = copy.deepcopy(tokenizer)
+    custom.add_special_tokens({"additional_special_tokens": ["<|\U000113c2|>"]})
+    holding = [text for text in build_equivalence_probes(custom) if "<|endoftext|>" in text]
+    assert len(holding) == 1 and "\U000113c2" in holding[0], "control: one probe holds both"
+    monkeypatch.setattr(
+        tokenization, "gigatoken", SimpleNamespace(Tokenizer=lambda hf: _WrapperIdsGigatoken(hf, "<|endoftext|>"))
+    )
+    assert find_text_bake_gigatoken(custom, _config()) is None
+    assert f"it diverges on probe {holding[0][:60]!r}" in caplog.records[-1].getMessage()
+
+
+def test_an_empty_probe_is_skipped(tokenizer, monkeypatch):
+    """A chat template rendering nothing is an empty probe, a rejection row on the bake's call: it is skipped, not
+    read as a divergence."""
+    pytest.importorskip("awkward")
+    custom = copy.deepcopy(tokenizer)
+    custom.chat_template = "{{ '' }}"
+    assert "" in build_equivalence_probes(custom), "control: an empty probe"
+    monkeypatch.setattr(tokenization, "gigatoken", SimpleNamespace(Tokenizer=_WrapperIdsGigatoken))
+    assert find_text_bake_gigatoken(custom, _config()) is not None
 
 
 if __name__ == "__main__":

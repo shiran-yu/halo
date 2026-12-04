@@ -1,4 +1,4 @@
-"""Where gigatoken's ids differ from the HF tokenizer's: every code point, and the canonical compositions new in Unicode 16/17.
+"""Where gigatoken's ids differ from the HF tokenizer's: every non-ASCII code point, and the canonical compositions new in Unicode 16/17.
 
     HF_HOME=<hub cache> HF_HUB_OFFLINE=1 python unicode_parity.py <ucd dir> <model id or snapshot dir>...
 
@@ -31,7 +31,9 @@ def unicode_ages(ucd: Path) -> dict[int, tuple[int, ...]]:
 
 def new_compositions(ucd: Path, ages: dict[int, tuple[int, ...]]) -> list[tuple[int, int, int]]:
     """(a, b, c) for every canonical pair a+b=c where a, b or c was assigned in Unicode 16.0 or later."""
-    excluded = {int(m[1], 16) for m in re.finditer(r"^([0-9A-F]+)", (ucd / "CompositionExclusions.txt").read_text(), re.M)}
+    excluded = {
+        int(m[1], 16) for m in re.finditer(r"^([0-9A-F]+)", (ucd / "CompositionExclusions.txt").read_text(), re.M)
+    }
     pairs = []
     for line in (ucd / "UnicodeData.txt").read_text().splitlines():
         fields = line.split(";")
@@ -65,7 +67,9 @@ def main(ucd: Path, models: list[str]) -> None:
         encoder = gigatoken.Tokenizer(tokenizer)
         single = diverging(tokenizer, encoder, [f"x{chr(cp)}y {chr(cp)}1 {chr(cp) * 2}" for cp in code_points])
         composed = diverging(
-            tokenizer, encoder, [f"x{chr(a)}{chr(b)}y {chr(a)}{chr(b)}" for a, b, _ in pairs] + [f"x{chr(c)}y" for *_, c in pairs]
+            tokenizer,
+            encoder,
+            [f"x{chr(a)}{chr(b)}y {chr(a)}{chr(b)}" for a, b, _ in pairs] + [f"x{chr(c)}y" for *_, c in pairs],
         )
         cps = [code_points[index] for index in single]
         print(  # noqa: T201
