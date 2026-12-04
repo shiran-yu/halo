@@ -1,6 +1,6 @@
-HEAD e7e4414b8e750a9b33698b96f2ff34e1cac9bd2c
+HEAD 8e9c538aa6091c83d69fcf78281e626b78415e03
 224
-GPU 0: NVIDIA H200 (UUID: GPU-5948d5a2-1654-f2f9-5fb4-41ab13ca39be)
+GPU 0: NVIDIA H200 (UUID: GPU-c1dd144b-9ed3-5c4b-c329-5eaf1980420d)
 [compare] scratch root /tmp/ref (from REF_ROOT)
 [compare] qwen3-4b-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
@@ -18,22 +18,22 @@ GPU 0: NVIDIA H200 (UUID: GPU-5948d5a2-1654-f2f9-5fb4-41ab13ca39be)
  "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
 }
 
-Downloading bytes:           |  0.00B            [A
-Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
-Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s][A
-Reconstructing (incomplete total...):   0%|          |  0.00B / 32.8kB            [A
-Reconstructing (incomplete total...):   0%|          | 32.8kB / 11.5MB            [A
-Reconstructing (incomplete total...):   0%|          | 32.8kB / 13.1MB            [A
-Reconstructing (incomplete total...):   0%|          | 32.8kB / 13.1MB            [A
-Reconstructing (incomplete total...):   0%|          | 32.8kB / 13.1MB            [A
-Reconstructing (incomplete total...):   0%|          | 33.1kB / 15.9MB            [A
-Reconstructing (incomplete total...):   0%|          | 42.4kB / 15.9MB            [AFetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 11.89it/s]
 
-Downloading bytes: ██████████| 7.89MB,   ???B/s  [A
-Download complete: ██████████| 7.89MB,   ???B/s  [A
+
+
+
+
+
+
+
+
+
+
+
+
 [compare] qwen3-4b-data-processing-cpu16 whole sample head in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/warm-up-head
-Reconstruction complete: 100%|██████████| 15.9MB / 15.9MB,   ???B/s               [ADownload complete: ██████████| 7.89MB,   ???B/s  
-Reconstruction complete: 100%|██████████| 15.9MB / 15.9MB,   ???B/s  
+
+
 [compare] qwen3-4b-data-processing-cpu16 whole sample base in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/warm-up-base
 [compare] qwen3-4b-data-processing-cpu16 whole sample base in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/base-1
 [compare] qwen3-4b-data-processing-cpu16 whole sample head in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/head-1
@@ -41,9 +41,9 @@ GPU 0: NVIDIA H200 (UUID: GPU-5948d5a2-1654-f2f9-5fb4-41ab13ca39be)
 [compare] qwen3-4b-data-processing-cpu16 whole sample base in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/base-2
 [compare] qwen3-4b-data-processing-cpu16 whole sample base in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/base-3
 [compare] qwen3-4b-data-processing-cpu16 whole sample head in /tmp/ref/results/qwen3-4b-data-processing-cpu16/sample/head-3
-qwen3-4b-data-processing-cpu16: base db5cca3f2f52, head e7e4414b8e75
+qwen3-4b-data-processing-cpu16: base db5cca3f2f52, head 8e9c538aa609
 CPU only: 16 map workers on CPUs 0-15
 point                          base rows/s         head rows/s  speedup  checks
-whole sample                       3,911.0             5,736.6    1.467  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 1.467 (+46.7%, 1 points outside noise)
+whole sample                       4,062.4            16,149.9    3.975  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 3.975 (+297.5%, 1 points outside noise)
 [compare] wrote /tmp/ref/results/qwen3-4b-data-processing-cpu16/result.json
