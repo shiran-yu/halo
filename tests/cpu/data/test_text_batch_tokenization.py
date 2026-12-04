@@ -223,8 +223,9 @@ def test_gigatoken_bakes_the_rust_tokenizer_table(tokenizer, text_type, max_leng
     assert by_gigatoken(not_text).equals(rejected)
 
 
-def test_the_encoder_does_not_key_the_map_cache(tokenizer):
-    """Either encoder bakes the same rows, so both name one cache file; a setting that changes the rows renames it."""
+def test_the_thread_count_does_not_key_the_map_cache(tokenizer):
+    """The thread count does not change the rows, so every count names one cache file; a setting that changes the
+    rows renames it. The processor leaves the encoder to the caller's ``cache_key_extras``."""
     gigatoken = pytest.importorskip("gigatoken")
     dataset = Dataset.from_dict({"text": _TEXTS})
 
@@ -232,9 +233,69 @@ def test_the_encoder_does_not_key_the_map_cache(tokenizer):
         processor = build_text_batch_processor(tokenizer, **kwargs)
         return map_cache_file_name("map", processor, dataset, "tokenizing train", {"batched": True})
 
-    by_rust = cache_name(max_length=_MAX_LENGTH)
-    assert cache_name(max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)) == by_rust
-    assert cache_name(max_length=_MAX_LENGTH // 2) != by_rust, "control: the cap keys the cache"
+    one_thread = cache_name(max_length=_MAX_LENGTH, num_threads=1)
+    assert cache_name(max_length=_MAX_LENGTH, num_threads=3) == one_thread
+    by_gigatoken = gigatoken.Tokenizer(tokenizer)
+    assert cache_name(max_length=_MAX_LENGTH, num_threads=3, gigatoken_tokenizer=by_gigatoken) == one_thread
+    assert cache_name(max_length=_MAX_LENGTH // 2, num_threads=1) != one_thread, "control: the cap keys the cache"
+    assert cache_name(max_length=_MAX_LENGTH, num_threads=1, text_field="body") != one_thread, "control: the field"
+
+
+def test_the_encoder_keys_the_bake_cache(tokenizer, monkeypatch):
+    """gigatoken matches the wrapper only on the probes, so its bake and encode_batch_fast's never share a cache
+    file; a bake with the same encoder and another thread count reads the first one's."""
+    pytest.importorskip("gigatoken")
+    dataset = Dataset.from_dict({"text": _TEXTS * 5})
+
+    def bake_file(num_proc: int) -> str:
+        config = PreprocessingConfig(
+            model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=num_proc
+        )
+        return tokenize_dataset(dataset, tokenizer, config).cache_files[0]["filename"]
+
+    by_gigatoken = bake_file(2)
+    assert bake_file(3) == by_gigatoken, "the thread count does not key the cache"
+    monkeypatch.setattr(tokenizer_backend, "gigatoken", None)
+    by_rust = bake_file(2)
+    assert by_rust != by_gigatoken
+    assert bake_file(3) == by_rust
+
+
+def test_a_tokenizer_overriding_its_call_bakes_row_by_row(tokenizer):
+    """A subclass that changes the ids in its own call, at ``__call__`` or ``_encode_plus``, is refused the Rust
+    tokenizer and bakes the ids its call returns, as the row map did."""
+    config = PreprocessingConfig(
+        model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=1
+    )
+    dataset = Dataset.from_dict({"text": _TEXTS})
+
+    class AppendsAtCall(type(tokenizer)):
+        def __call__(self, *args, **kwargs):
+            encoding = super().__call__(*args, **kwargs)
+            encoding["input_ids"] = [*encoding["input_ids"], 123]
+            return encoding
+
+    class AppendsAtEncodePlus(type(tokenizer)):
+        def _encode_plus(self, *args, **kwargs):
+            encoding = super()._encode_plus(*args, **kwargs)
+            encoding["input_ids"] = [*encoding["input_ids"], 123]
+            return encoding
+
+    for custom_class, method in ((AppendsAtCall, "__call__"), (AppendsAtEncodePlus, "_encode_plus")):
+        custom = copy.deepcopy(tokenizer)
+        custom.__class__ = custom_class
+        assert f"overrides {method}" in _batch_encoding_refusal(custom)
+        process_row = build_text_row_processor(custom, max_length=_MAX_LENGTH)
+        expected = [row["input_ids"] for row in map(process_row, dataset) if is_valid_example(row)]
+        assert expected[0][-2:] == [123, tokenizer.eos_token_id], f"control: {method} appends its id"
+        assert tokenize_dataset(dataset, custom, config)["input_ids"] == expected, method
+
+
+def test_a_split_without_the_text_column_fails_as_row_by_row(tokenizer):
+    """No ``text_field`` column: every row is rejected, as by the row map, and the split is refused, not a KeyError."""
+    config = PreprocessingConfig(model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, num_proc=1)
+    with pytest.raises(ValueError, match="Every example in the 'train' split was dropped"):
+        tokenize_dataset(Dataset.from_dict({"body": ["one", "two"]}), tokenizer, config)
 
 
 def test_the_bake_encodes_with_gigatoken_only_where_it_matches(tokenizer, monkeypatch, caplog):
@@ -276,6 +337,26 @@ def test_the_bake_encodes_with_gigatoken_only_where_it_matches(tokenizer, monkey
         tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
     )
     assert diverged(_batch(_TEXTS))["input_ids"].to_pylist()[0] != expected[0], "control: it would change the rows"
+    assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
+
+
+def test_gigatoken_raising_on_the_probes_falls_back_to_the_rust_tokenizer(tokenizer, monkeypatch, caplog):
+    """An error of the optional encoder on a probe is a logged refusal, and the bake encodes with encode_batch_fast."""
+    gigatoken = pytest.importorskip("gigatoken")
+    caplog.set_level(logging.INFO, logger=tokenizer_backend.__name__)
+
+    def probe_failed(*args, **kwargs):
+        raise RuntimeError("probe failed")
+
+    monkeypatch.setattr(gigatoken.Tokenizer, "encode_batch", probe_failed)
+    assert find_text_bake_gigatoken(tokenizer) is None
+    assert "it fails on the probes (RuntimeError: probe failed)" in caplog.records[-1].getMessage()
+    dataset = Dataset.from_dict({"text": _TEXTS * 5})
+    config = PreprocessingConfig(
+        model_name_or_path=QWEN3_0_6B, mode="text", max_length=_MAX_LENGTH, pack_sequences=False, num_proc=2
+    )
+    process_row = build_text_row_processor(tokenizer, max_length=_MAX_LENGTH)
+    expected = [row["input_ids"] for row in map(process_row, dataset) if is_valid_example(row)]
     assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
 
 

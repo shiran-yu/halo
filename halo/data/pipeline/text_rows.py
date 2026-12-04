@@ -287,9 +287,13 @@ def build_text_batch_processor(
     eos_id = tokenizer.eos_token_id if append_eos else None
     cap = (max_length - (eos_id is not None)) if truncate else None
 
-    # A default, not a closure cell: a map's cache key reads the closure, and either encoder bakes the same rows.
+    # Defaults, not closure cells: a map's cache key reads the closure, and the thread count does not change the rows.
+    # The caller keys the encoder through ``cache_key_extras``.
     def process_batch(
-        batch: pa.Table | dict[str, list], *, gigatoken_tokenizer: "gigatoken.Tokenizer | None" = gigatoken_tokenizer
+        batch: pa.Table | dict[str, list],
+        *,
+        num_threads: int = num_threads,
+        gigatoken_tokenizer: "gigatoken.Tokenizer | None" = gigatoken_tokenizer,
     ) -> pa.Table:
         texts = batch[text_field]
         if isinstance(texts, list):  # a Python batch: the column's feature decodes in Python (a Json column)

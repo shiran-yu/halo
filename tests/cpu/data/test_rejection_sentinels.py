@@ -140,6 +140,24 @@ def test_valid_token_rows_keeps_what_the_row_predicate_keeps():
 def test_valid_token_rows_refuses_a_column_that_is_not_token_ids():
     with pytest.raises(TypeError, match="not a list of integers"):
         valid_token_rows(Dataset.from_dict({"input_ids": ["a", "b"]}))
+    with pytest.raises(TypeError, match="not a list of integers"):
+        valid_token_rows(Dataset.from_dict({"input_ids": [[0.5], [1.5]]}))
+
+
+@pytest.mark.parametrize("list_type", [pa.list_, pa.large_list])
+@pytest.mark.parametrize(("ids_type", "mask_type"), [(pa.int32(), pa.int8()), (pa.int64(), pa.int64())])
+def test_valid_token_rows_reads_every_list_and_integer_width(list_type, ids_type, mask_type):
+    """The widths the batched bake writes (int32 ids, int8 mask) and those a row map infers (int64), as ``list`` or
+    ``large_list``; an empty split keeps no row."""
+    table = pa.table(
+        {
+            "input_ids": pa.array([row["input_ids"] for row in _TOKEN_ROWS], list_type(ids_type)),
+            "attention_mask": pa.array([row["attention_mask"] for row in _TOKEN_ROWS], list_type(mask_type)),
+        }
+    )
+    dataset = Dataset(table)
+    assert valid_token_rows(dataset).tolist() == [is_valid_example(row) for row in _TOKEN_ROWS]
+    assert valid_token_rows(dataset.select([])).tolist() == []
 
 
 def test_is_valid_example_blank_string_and_conversation_sentinels():

@@ -12,7 +12,7 @@ from datasets.arrow_dataset import transmit_format
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
-from transformers import AutoConfig, PreTrainedTokenizer
+from transformers import AutoConfig, PreTrainedTokenizer, PreTrainedTokenizerFast
 
 from halo.data.completion_spans import (
     PACKED_SPAN_POLICY,
@@ -45,6 +45,7 @@ from halo.data.vlm_render import (
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
 from halo.model_loading.tokenizer_backend import (
+    GIGATOKEN_ENCODER,
     GigatokenTokenizerProxy,
     find_text_bake_gigatoken,
     install_processor_backend,
@@ -75,6 +76,16 @@ _LABEL_PROBE_ROWS = 64
 
 # Text rows a batched tokenize map hands the encoder threads at once.
 _TEXT_BATCH_ROWS = 16_384
+
+# What ``tokenizer(text)`` runs between the wrapper and its Rust tokenizer; a class overriding one may change the ids.
+_WRAPPER_ENCODE_METHODS = (
+    "__call__",
+    "_get_padding_truncation_strategies",
+    "_switch_to_input_mode",
+    "_encode_plus",
+    "set_truncation_and_padding",
+    "_convert_encoding",
+)
 
 
 def _completion_only_labels(
@@ -166,13 +177,21 @@ def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
 
 
 def _batch_encoding_refusal(tokenizer: PreTrainedTokenizer) -> str | None:
-    """Why the Rust tokenizer cannot encode the text bake directly, else None. The wrapper's call it stands in for
-    lifts backend truncation and padding and sets ``encode_special_tokens`` from ``split_special_tokens`` first."""
+    """Why the Rust tokenizer cannot encode the text bake directly, else None. It stands in for the fast tokenizer's
+    own call, which lifts backend truncation and padding and sets ``encode_special_tokens`` from
+    ``split_special_tokens`` first; a subclass's override of that call is refused, not assumed equal."""
     if isinstance(tokenizer, GigatokenTokenizerProxy):
         return "tokenizer_backend gigatoken encodes through its own proxy"
     backend = getattr(tokenizer, "backend_tokenizer", None)
     if backend is None:
         return f"{type(tokenizer).__name__} has no Rust tokenizer"
+    overridden = [
+        name
+        for name in _WRAPPER_ENCODE_METHODS
+        if getattr(type(tokenizer), name, None) is not getattr(PreTrainedTokenizerFast, name, None)
+    ]
+    if overridden:
+        return f"{type(tokenizer).__name__} overrides {', '.join(overridden)} of the fast tokenizer"
     if backend.truncation is not None or backend.padding is not None:
         return "its Rust tokenizer truncates or pads"
     if backend.encode_special_tokens != getattr(tokenizer, "split_special_tokens", False):
@@ -266,8 +285,15 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    refusal = _batch_encoding_refusal(tokenizer) if config.mode == "text" else "chat rows render one by one"
+    if config.mode != "text":
+        refusal = "chat rows render one by one"
+    elif config.text_field not in dataset.column_names:
+        # The row map rejects every row, so the split fails with the causes _drop_rejected_rows names.
+        refusal = f"the split has no {config.text_field!r} column"
+    else:
+        refusal = _batch_encoding_refusal(tokenizer)
     if refusal is None:
+        gigatoken_tokenizer = find_text_bake_gigatoken(tokenizer)
         # One process: its threads encode with one tokenizer, where every map worker would rebuild its own copy.
         processor = build_text_batch_processor(
             tokenizer,
@@ -276,12 +302,18 @@ def tokenize_dataset(
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
             num_threads=resolve_map_num_proc(config.num_proc),
-            gigatoken_tokenizer=find_text_bake_gigatoken(tokenizer),
+            gigatoken_tokenizer=gigatoken_tokenizer,
         )
         # Arrow batches give gigatoken the text column with no Python string per row; a Json feature decodes in Python.
         arrow_text = isinstance(dataset.features.get(config.text_field), Value)
         map_rows = _map_arrow_batches if arrow_text else coordinated_map
-        map_kwargs = {"num_proc": 1, "batched": True, "batch_size": _TEXT_BATCH_ROWS}
+        encoder = "encode_batch_fast" if gigatoken_tokenizer is None else GIGATOKEN_ENCODER
+        map_kwargs = {
+            "num_proc": 1,
+            "batched": True,
+            "batch_size": _TEXT_BATCH_ROWS,
+            "cache_key_extras": {"text_encoder": encoder},
+        }
     else:
         if config.mode == "text":
             logger.info(f"Tokenizing {split_name} row by row: {refusal}")

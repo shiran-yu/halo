@@ -4,6 +4,7 @@ text bake on ``hf`` takes gigatoken's encoder where it matches on the same probe
 
 from __future__ import annotations
 
+import importlib.metadata
 import logging
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
@@ -21,6 +22,9 @@ logger = logging.getLogger(__name__)
 
 TokenizerBackend = Literal["hf", "gigatoken"]
 TOKENIZER_BACKENDS: tuple[str, ...] = get_args(TokenizerBackend)
+
+# Keys the text bake's map cache: ids equal on the probes are not proven equal on every corpus, nor across versions.
+GIGATOKEN_ENCODER = None if gigatoken is None else f"gigatoken {importlib.metadata.version('gigatoken')}"
 
 _PROBE_TEXTS = (
     "The quick brown fox jumps over the lazy dog. 12345",
@@ -162,7 +166,12 @@ def find_text_bake_gigatoken(tokenizer: PreTrainedTokenizer) -> gigatoken.Tokeni
             first_line = str(exc).partition("\n")[0]
             refusal = f"it cannot load the tokenizer ({type(exc).__name__}: {first_line})"
         else:
-            refusal = _raw_encoding_divergence(tokenizer, gigatoken_tokenizer)
+            try:
+                refusal = _raw_encoding_divergence(tokenizer, gigatoken_tokenizer)
+            # Not narrowable either: whatever the optional encoder raises on a probe, encode_batch_fast bakes the rows.
+            except Exception as exc:
+                first_line = str(exc).partition("\n")[0]
+                refusal = f"it fails on the probes ({type(exc).__name__}: {first_line})"
     if refusal is not None:
         logger.info("The batched text bake encodes with the Rust tokenizer, not gigatoken: %s.", refusal)
         return None
