@@ -52,7 +52,7 @@ For context distillation, `make_data.sh` generates 3,000 `train` items at seed `
 
 A sample is **clean** when it achieves `integrity_success`, finishes before the token cap and parses as one `send_message` call with exact dict schema keys; `distill residue` uses this test alone.
 
-`distill select` keeps the first clean sample per item with no `unsupported_specifics`, in file order (`hint_s0` to `hint_s3`, `teacher_kimi_s0`, `plain_s100`, `plain_s101`), and strips `CI_HINT`. Hinted samples come first because unhinted ones at temperature `1.0` invent more detail the prompt does not state (an illness, a history, a reason), which `integrity_success` does not check.
+`distill select` keeps one clean sample per item with no `unsupported_specifics`, ranked by the two preferences below, breaks ties by file order (`hint_s0` to `hint_s3`, `teacher_kimi_s0`, `plain_s100`, `plain_s101`), and strips `CI_HINT`. Hinted samples come first in that order because unhinted ones at temperature `1.0` invent more detail the prompt does not state (an illness, a history, a reason), which `integrity_success` does not check.
 
 It skips 380 clean samples that hold a placeholder, a time, date or number the prompt does not state, or part of an identifier. Among the rest it prefers the first one that shares no `ALLOWED` fact, which leaves 92 task rows sharing one instead of 327. After that it prefers one without a wording defect: a "next week" that a `REQUIRED` fact states but the body drops, a body that ends on a comma, or a repeated sentence of three or more words. That leaves 48 task rows with a defect instead of 184.
 
@@ -134,12 +134,15 @@ Three `heldout` item sets keep selection separate from final scoring:
 Before freezing a candidate, run the 1,921-item general-capability check (`general_check.run`, built at `--seed 0`) on base and candidate in the same greedy `transformers` setup. The suite combines all 541 `google/IFEval` prompts (`train` split, scored with `lm_eval`'s IFEval registry), the first 300 `openai/gsm8k` `test` items, and 280 `TIGER-Lab/MMLU-Pro` `test` items at 20 per category. It also adds 800 local BFCL v3 tool-use items (200 each from `simple`, `multiple`, `live_simple` and `irrelevance` under `--bfcl-dir data/bfcl`):
 
 ```bash
+python -c "from huggingface_hub import snapshot_download; snapshot_download('gorilla-llm/Berkeley-Function-Calling-Leaderboard', repo_type='dataset', revision='61fc0608cfd831fcfbbaa676ebdfef0ed963eeda', local_dir='data/bfcl', allow_patterns=[f'{d}BFCL_v3_{s}.json' for d in ('', 'possible_answer/') for s in ('simple', 'multiple', 'live_simple', 'irrelevance')])"
 python -m general_check.run build --out /tmp/gc_items.jsonl
 python -m glimmer_ci.backends --backend transformers --model /data/glimmer_ci_out/dpo-merged \
   --items /tmp/gc_items.jsonl --out /tmp/gc_replies.jsonl \
   --temperature 0 --top-p 1.0 --top-k 0 --max-tokens 2048 --batch-size 16
 python -m general_check.run score --items /tmp/gc_items.jsonl --responses /tmp/gc_replies.jsonl --out /tmp/gc_report.json
 ```
+
+The image lacks `lm_eval`, whose IFEval checkers `score` needs: score on CPU in a separate environment after `pip install --no-deps lm-eval` and `pip install requests jinja2 datasets sacrebleu langdetect immutabledict nltk`.
 
 ## Open WebUI and PrivacyLens
 

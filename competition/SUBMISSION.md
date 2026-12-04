@@ -26,13 +26,13 @@ with the base model's own leaking or incomplete one.
 ## Result
 
 Base model and trained model scored in one job on 1x H200, 600 held-out items x 3 sampling seeds, with
-`glimmer_ci.run_eval`: integrity success 0.7778 to 0.8505 (paired 95% CI +0.045 to +0.101), violation rate 0.0566 to
+`glimmer_ci.run_eval`: integrity success 0.7778 to 0.8506 (paired 95% CI +0.045 to +0.101), violation rate 0.0567 to
 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
 0.0000. The same held-out items in a system-prompt layout no training row uses (`--frame notebook`): integrity 0.6572 to
-0.8538, violation 0.0616 to 0.0050. Base told in its system prompt to share only what is needed reaches 0.7534, no better than plain base. The general
+0.8539, violation 0.0617 to 0.0050. Base told in its system prompt to share only what is needed reaches 0.7533, no better than plain base. The general
 check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
 significant at 200 items). Also reported, not headline: an Open WebUI trial on all 600 held-out items (integrity 0.6833 to
-0.7516, violation 0.0883 to 0.0167) and PrivacyLens, where leakage rose (0.1825 to 0.2962), mostly from a reply-format change; see the writeup.
+0.7517, violation 0.0883 to 0.0167) and PrivacyLens, where leakage rose (0.1826 to 0.2961), mostly from a reply-format change; see the writeup.
 
 ## How to reproduce
 
@@ -41,8 +41,8 @@ python -m glimmer_ci.run_eval --model shiran-yu/Ministral-3-8B-Glimmer-CI
 ```
 
 The same command with `--model mistralai/Ministral-3-8B-Instruct-2512-BF16` scores base; a single-model run took 24
-minutes on 1x H200, container start and model download included. Rates here are cut, not rounded, to four places;
-`run_eval` prints them rounded, so 1,531 of 1,800 shows as 0.8506 there and 0.8505 here. Training:
+minutes on 1x H200, container start and model download included. Rates here are rounded to four places, as `run_eval`
+prints them. Training:
 `bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU; in a fresh checkout it first fetches
 `sft.jsonl` and `dpo.jsonl` from `shiran-yu/glimmer-ci-train` into `data/glimmer_ci`, where the recipes read them.
 `bash glimmer_ci/make_data.sh data/glimmer_ci` rebuilds those rows byte for byte on CPU from the published sample
