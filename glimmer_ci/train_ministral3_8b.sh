@@ -66,8 +66,11 @@ for stage in "${list[@]}"; do
     else
       printf '%s\n' "$stamp" > "$stamp_file"
     fi
-    python "$script" "$recipe" --output_dir="$out/$stage" "${over[@]}"
-    ck=$(final_checkpoint "$out/$stage")
+    # A finished run only needs its merge: resuming it trains one step past max_steps.
+    if ! ck=$(final_checkpoint "$out/$stage" 2>/dev/null); then
+      python "$script" "$recipe" --output_dir="$out/$stage" "${over[@]}"
+      ck=$(final_checkpoint "$out/$stage")
+    fi
     rm -rf "$out/$stage-merged.tmp"
     python scripts/after_training/merge_peft_adapters.py --adapter_dir "$ck" --output_dir "$out/$stage-merged.tmp"
     rm -rf "$out/$stage-merged"
