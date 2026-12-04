@@ -42,6 +42,11 @@ _TEXTS = [
 ]
 
 
+def _batch(texts: list, text_type: pa.DataType | None = None) -> pa.Table:
+    """The Arrow batch a map of an ``arrow``-formatted dataset hands the processor, a ``string`` column by default."""
+    return pa.table({"text": pa.array(texts, text_type or pa.string())})
+
+
 class _WholeText:
     """A custom Python pre-tokenizer, which a Rust tokenizer runs and cannot serialize."""
 
@@ -68,12 +73,12 @@ def test_batch_rows_are_the_row_processor_rows(tokenizer, num_threads, append_eo
     process_batch = build_text_batch_processor(tokenizer, num_threads=num_threads, **kwargs)
     texts = _TEXTS * 3
     expected = [process_row({"text": text}) for text in texts]
-    table = process_batch({"text": texts})
+    table = process_batch(_batch(texts))
     assert table.schema.field("input_ids").type == pa.list_(pa.int32()), table.schema
     assert table.schema.field("attention_mask").type == pa.list_(pa.int8()), table.schema
     assert table.to_pylist() == expected
     assert any(len(row["input_ids"]) > _MAX_LENGTH for row in expected) != truncate, "control: an over-length row"
-    assert process_batch({"text": []}).to_pylist() == []
+    assert process_batch(_batch([])).to_pylist() == []
 
 
 @pytest.mark.parametrize("gigatoken_installed", [True, False])
@@ -143,20 +148,26 @@ def test_tokenize_dataset_refuses_a_split_the_batch_path_rejects_whole(tokenizer
         tokenize_dataset(Dataset.from_dict({"text": ["", None, ""]}), tokenizer, config)
 
 
+@pytest.mark.parametrize("text_type", [pa.string(), pa.large_string(), pa.string_view()])
 @pytest.mark.parametrize("max_length", [1, _MAX_LENGTH])
 @pytest.mark.parametrize(("append_eos", "truncate"), [(True, True), (True, False), (False, True), (False, False)])
-def test_gigatoken_bakes_the_rust_tokenizer_table(tokenizer, max_length, append_eos, truncate):
-    """One gigatoken call per batch bakes the threaded Rust tokenizer's table, ids and mask, rejection rows at both
-    ends included; at ``max_length`` 1 every adjacent document is cut."""
+def test_gigatoken_bakes_the_rust_tokenizer_table(tokenizer, text_type, max_length, append_eos, truncate):
+    """One gigatoken call per batch, reading the text column's Arrow buffers whatever its string type, bakes the
+    threaded Rust tokenizer's table, ids and mask, rejection rows at both ends included; at ``max_length`` 1 every
+    adjacent document is cut. A column that holds no strings is all rejection rows on both."""
     gigatoken = pytest.importorskip("gigatoken")
     kwargs = {"max_length": max_length, "append_eos": append_eos, "truncate": truncate}
     by_rust = build_text_batch_processor(tokenizer, num_threads=3, **kwargs)
     by_gigatoken = build_text_batch_processor(tokenizer, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer), **kwargs)
     for texts in ([None, *_TEXTS * 3, ""], [None, ""], []):
-        expected = by_rust({"text": texts})
-        assert by_gigatoken({"text": texts}).equals(expected), texts
-    lengths = [len(ids) for ids in by_rust({"text": _TEXTS})["input_ids"].to_pylist()]
+        expected = by_rust(_batch(texts))
+        assert by_gigatoken(_batch(texts, text_type)).equals(expected), texts
+    lengths = [len(ids) for ids in by_rust(_batch(_TEXTS))["input_ids"].to_pylist()]
     assert any(length > max_length for length in lengths) != truncate, "control: an over-length row"
+    not_text = pa.table({"text": pa.array([b"bytes", None, b""], pa.binary())})
+    rejected = by_rust(not_text)
+    assert rejected["attention_mask"].to_pylist() == [[0]] * 3
+    assert by_gigatoken(not_text).equals(rejected)
 
 
 def test_the_encoder_does_not_key_the_map_cache(tokenizer):
@@ -211,7 +222,7 @@ def test_the_bake_encodes_with_gigatoken_only_where_it_matches(tokenizer, monkey
     diverged = build_text_batch_processor(
         tokenizer, max_length=_MAX_LENGTH, gigatoken_tokenizer=gigatoken.Tokenizer(tokenizer)
     )
-    assert diverged({"text": _TEXTS})["input_ids"].to_pylist()[0] != expected[0], "control: it would change the rows"
+    assert diverged(_batch(_TEXTS))["input_ids"].to_pylist()[0] != expected[0], "control: it would change the rows"
     assert tokenize_dataset(dataset, tokenizer, config)["input_ids"] == expected
 
 
