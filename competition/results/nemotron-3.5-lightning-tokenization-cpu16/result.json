@@ -27,9 +27,9 @@
  ],
  "warm_up": "run",
  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
- "head_commit": "41a1b4a5d2d41be737676d7d00dcbf27df8fa6d9",
+ "head_commit": "16c4312d99de70a040df44dee7170d6f69b8ec6e",
  "head": {
-  "commit": "41a1b4a5d2d41be737676d7d00dcbf27df8fa6d9",
+  "commit": "16c4312d99de70a040df44dee7170d6f69b8ec6e",
   "modified": false,
   "changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
@@ -368,79 +368,79 @@
    "fit_problems": [],
    "base_fits": true,
    "head_fits": true,
-   "base_rate": 4137219.9586956673,
+   "base_rate": 4308075.427168021,
    "base_repeats": [
-    4137219.9586956673,
-    4105777.3608865067,
-    4147013.9341768916
+    4254077.802220983,
+    4308075.427168021,
+    4389438.083455551
    ],
-   "base_launch_seconds": 42.7,
-   "base_cpu_share": 0.7513953739307855,
-   "base_cgroup_cpu_share": 0.7514419681393707,
+   "base_launch_seconds": 40.9,
+   "base_cpu_share": 0.7293768011527377,
+   "base_cgroup_cpu_share": 0.7294153972828326,
    "base_launches": [
     {
-     "tokens_per_second": 4137219.9586956673,
-     "tokenize_s": 25.293,
-     "cpu_seconds": 304.645,
-     "launch_seconds": 42.7,
-     "cgroup_cpu_seconds": 304.659,
+     "tokens_per_second": 4254077.802220983,
+     "tokenize_s": 24.598,
+     "cpu_seconds": 286.261,
+     "launch_seconds": 41.2,
+     "cgroup_cpu_seconds": 286.276,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/base-1"
     },
     {
-     "tokens_per_second": 4105777.3608865067,
-     "tokenize_s": 25.486,
-     "cpu_seconds": 306.401,
-     "launch_seconds": 44.5,
-     "cgroup_cpu_seconds": 306.42,
+     "tokens_per_second": 4308075.427168021,
+     "tokenize_s": 24.29,
+     "cpu_seconds": 283.465,
+     "launch_seconds": 40.9,
+     "cgroup_cpu_seconds": 283.48,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/base-2"
     },
     {
-     "tokens_per_second": 4147013.9341768916,
-     "tokenize_s": 25.233,
-     "cpu_seconds": 293.724,
-     "launch_seconds": 42.4,
-     "cgroup_cpu_seconds": 293.74,
+     "tokens_per_second": 4389438.083455551,
+     "tokenize_s": 23.839,
+     "cpu_seconds": 281.372,
+     "launch_seconds": 40.3,
+     "cgroup_cpu_seconds": 281.386,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/base-3"
     }
    ],
-   "head_rate": 22197649.805768218,
+   "head_rate": 22179384.639428545,
    "head_repeats": [
-    21212877.97209831,
-    23089513.212451186,
-    22197649.805768218
+    22179384.639428545,
+    22135986.11414422,
+    22613801.65102353
    ],
-   "head_launch_seconds": 22.2,
-   "head_cpu_share": 0.09113809927874415,
-   "head_cgroup_cpu_share": 0.09119113279592701,
+   "head_launch_seconds": 21.7,
+   "head_cpu_share": 0.09476147662365135,
+   "head_cgroup_cpu_share": 0.09480114237359848,
    "head_launches": [
     {
-     "tokens_per_second": 21212877.97209831,
-     "tokenize_s": 4.933,
-     "cpu_seconds": 7.178,
-     "launch_seconds": 23.5,
-     "cgroup_cpu_seconds": 7.182,
+     "tokens_per_second": 22179384.639428545,
+     "tokenize_s": 4.718,
+     "cpu_seconds": 7.111,
+     "launch_seconds": 21.7,
+     "cgroup_cpu_seconds": 7.115,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/head-1"
     },
     {
-     "tokens_per_second": 23089513.212451186,
-     "tokenize_s": 4.532,
-     "cpu_seconds": 6.625,
-     "launch_seconds": 21.6,
-     "cgroup_cpu_seconds": 6.627,
+     "tokens_per_second": 22135986.11414422,
+     "tokenize_s": 4.727,
+     "cpu_seconds": 7.167,
+     "launch_seconds": 21.7,
+     "cgroup_cpu_seconds": 7.17,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/head-2"
     },
     {
-     "tokens_per_second": 22197649.805768218,
-     "tokenize_s": 4.714,
-     "cpu_seconds": 6.874,
-     "launch_seconds": 22.2,
-     "cgroup_cpu_seconds": 6.878,
+     "tokens_per_second": 22613801.65102353,
+     "tokenize_s": 4.627,
+     "cpu_seconds": 7.126,
+     "launch_seconds": 21.4,
+     "cgroup_cpu_seconds": 7.129,
      "dir": "/tmp/ref/results/nemotron-3.5-lightning-tokenization-cpu16/sample/head-3"
     }
    ],
-   "noise_margin": 0.09555642917517676,
+   "noise_margin": 0.06284025594396295,
    "within_noise": false,
-   "speedup": 5.365354036618934,
+   "speedup": 5.148327835570999,
    "checks": {
     "inputs": {
      "pass": true,
@@ -479,25 +479,25 @@
     "cold_launches": {
      "limit": 4.0,
      "base": {
-      "warm_up_s": 26.632,
-      "measured_median_s": 25.293,
-      "ratio": 1.053,
-      "warm_up_launch_s": 44.4
+      "warm_up_s": 24.609,
+      "measured_median_s": 24.29,
+      "ratio": 1.013,
+      "warm_up_launch_s": 41.2
      },
      "head": {
-      "warm_up_s": 4.722,
-      "measured_median_s": 4.714,
-      "ratio": 1.002,
-      "warm_up_launch_s": 22.7
+      "warm_up_s": 4.709,
+      "measured_median_s": 4.718,
+      "ratio": 0.998,
+      "warm_up_launch_s": 22.6
      },
      "problems": [],
      "pass": true
     },
     "whole_launch": {
-     "clock_saved_s": 20.58,
-     "launch_saved_s": 20.5,
-     "needed_s": 5.43,
-     "margin_s": 15.07,
+     "clock_saved_s": 19.57,
+     "launch_saved_s": 19.2,
+     "needed_s": 4.68,
+     "margin_s": 14.52,
      "problems": [],
      "pass": true
     }
@@ -505,14 +505,14 @@
   }
  ],
  "verdict": {
-  "gain": 5.365354036618934,
+  "gain": 5.148327835570999,
   "points_measured": 1,
   "points_outside_noise": 1,
   "points_fit_on_head_only": [],
   "failed": [],
   "pass": true
  },
- "wall_seconds": 317.9,
- "launch_seconds": 264.0,
+ "wall_seconds": 298.7,
+ "launch_seconds": 251.0,
  "launches": 8
 }
