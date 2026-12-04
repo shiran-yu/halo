@@ -34,7 +34,7 @@ partner_tracks: []
 title: "Text bakes tokenize whole batches with gigatoken, or threaded Rust batch encoding, into Arrow columns, with Arrow-side row filtering"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Four changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
+description: "Five changes to Halo's dataset preparation (scripts/before_training/prepare_dataset.py), each leaving the
   baked rows bit-identical. 1) A text-mode bake on the hf tokenizer backend tokenizes in one process:
   build_text_batch_processor (halo/data/pipeline/text_rows.py) splits 16,384-row batches across as many threads as the
   map would start workers, each encoding its share with the Rust tokenizer's encode_batch_fast, which skips the
@@ -51,7 +51,11 @@ description: "Four changes to Halo's dataset preparation (scripts/before_trainin
   gigatoken call and NumPy cuts, closes and rejects the rows on its flat ids; otherwise, or with
   HALO_TEXT_BAKE_GIGATOKEN=0, it keeps encode_batch_fast. The row still pins tokenizer_backend: hf; the competition FAQ
   allows replacing the encoder behind it as long as the token IDs stay bit-identical and the change is disclosed, which
-  this item does. CPU tests check the batch rows, both encoders' tables and the kept rows against the code they
+  this item does. 5) The bake maps a Value text column in the arrow format, so gigatoken reads its UTF-8 bytes through
+  an awkward view of the Arrow buffers, with no Python string per document (_text_rows, halo/data/pipeline/text_rows.py);
+  the output gets the input's format back through datasets' transmit_format, a Json column keeps the Python batches,
+  and invalid UTF-8 still raises. The rejected-row check reduces each attention mask with one NumPy reduceat
+  (rejected_rows.py). CPU tests check the batch rows, both encoders' tables and the kept rows against the code they
   replace."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
@@ -89,25 +93,25 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 3223055.1
-  value: 15596980.8
+  baseline: 3426233.0
+  value: 21942924.4
   seed: null
   conditions: 'reference row qwen3-4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 4.8392 (+383.92%): the geometric mean of the speedups of
+    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 6.4044 (+540.44%): the geometric mean of the speedups of
     the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat:
     inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head''s
-    warm-up launch: whole sample 50.8/24.3, 24.8. Seconds the head''s median saves in the clock and from launch to exit: whole
-    sample 25.6/26.5. The head''s warm-up launch in the clock over its measured median: whole sample 1.02. CPU seconds in
-    the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.09 by process tree, 0.71/0.09 by cgroup.'
+    warm-up launch: whole sample 47.4/22.3, 21.9. Seconds the head''s median saves in the clock and from launch to exit: whole
+    sample 25.6/25.1. The head''s warm-up launch in the clock over its measured median: whole sample 0.97. CPU seconds in
+    the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.10 by process tree, 0.72/0.10 by cgroup.'
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
   - label: whole sample
-    baseline: 3223055.1
-    value: 15596980.8
+    baseline: 3426233.0
+    value: 21942924.4
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -178,6 +182,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on:          # anyone else's published work you reused. You only get credit for what you add on top.
+- "awkward 2.12.0 (Scikit-HEP, BSD-3-Clause, https://github.com/scikit-hep/awkward), which gigatoken depends on: its from_arrow hands gigatoken the text column's Arrow buffers in item 5 of the description"
 - "gigatoken 0.9.0 by Marcel Rød (MIT, https://github.com/marcelroed/gigatoken): its encode_batch encodes each batch in item 4 of the description; Halo pins it as an optional extra and its image installs it"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
@@ -187,7 +192,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts:          # paths with logs, traces or profiles
 - "competition/results/qwen3-4b-tokenization-cpu16/result.json"
 - "competition/results/qwen3-4b-tokenization-cpu16/compare.log"
-- "competition/results/qwen3-4b-tokenization-cpu16/runs/"
+- "competition/results/"
 - "competition/encoder_comparison/"
 - "competition/development_benchmarks/"
 - "competition/ablations/"
@@ -198,28 +203,33 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   public.ecr.aws/whitecircle/halo:hopper-1.3.0; its nvidia-smi lists an H200, compare.log). The row uses CPUs only, 16
   pinned CPUs of the 192 the container's nproc printed, so run.hardware is empty, as the FAQ asks for a CPU-only row.
   run.minutes is null: one measure from an empty scratch root and HF cache was not timed. The result records head
-  8e9c538a; outside competition/ this branch's files are identical to it. The same code without the gigatoken encode
-  (head e7e4414b) gained 1.5407 on this row, the median of three runs
-  (competition/ablations/without-gigatoken-qwen3-4b-tokenization-cpu16/).
-  The change sits in Halo's use of Hugging Face datasets and tokenizers, which is what the opt-hf track covers. The
-  seven rows we enter, one per track, were each measured in three containers at 8e9c538a; each manifest enters the run
-  with the median gain (below the first run's on four of the seven rows, above it on one), and
-  competition/results/<row>/runs/ holds all three runs. This row: gain 4.7999 (job 6b12be575f905d9800558e86), 7.1114
-  (6b12c1fe5f905d9800559b7c) and 4.8392 (6b12c6c05f905d980055ab81, entered). In 5 of those 21 runs the base kept 0.33 to
-  0.49 of its CPUs busy, against 0.59 to 0.75 in the others, its rate fell to 1.60 to 2.34 million tokens/s (3.00 to
-  5.13 million in the other tokenization runs) and the gain rose to 5.49 to 9.54. None of the five is a row's median.
-  Every preparation row, measured the same way at 8e9c538a, gave these gains, dp for data-processing and tok for
-  tokenization; an entered row gives the median of three runs, then the range: gemma4-26b-a4b dp 3.1558, tok 3.4201,
-  3.4066 to 3.4303; gpt-oss-20b dp 3.4057, tok 3.6452, 3.4359 to 8.2523; inkling2-small dp 3.2609, 3.2426 to 3.4490,
-  tok 3.7627; mistral-small-4 dp 3.3051, tok 3.6928, 3.4896 to 9.0931; muse-glimmer-30b dp 3.0980, tok 3.7643, 3.4346
-  to 5.4907; muse-spark-open dp 3.0905, tok 3.4968; nemotron-3.5-lightning dp 3.3856, tok 3.9912, 3.7775 to 9.5421;
-  qwen3-4b dp 3.9755, tok 4.8392, 4.7999 to 7.1114. Every row's result.json and compare.log is in competition/results/,
-  and the same rows at e7e4414b are in competition/ablations/without-gigatoken-<row>/."
+  41a1b4a5 (job 6b12e20fdccc34da944e1c44); outside competition/ this branch's files are identical to it. The change
+  sits in Halo's use of Hugging Face datasets and tokenizers, which is what the opt-hf track covers.
+  Each of the seven rows we enter, one per track, ran once at 41a1b4a5, and its manifest enters that run; the base kept
+  0.60 to 0.75 of its CPUs busy in all seven. Gains, dp for data-processing and tok for tokenization: gemma4-26b-a4b tok
+  4.1255, gpt-oss-20b tok 4.8459, inkling2-small dp 4.2816, mistral-small-4 tok 5.1073, muse-glimmer-30b tok 3.4931,
+  nemotron-3.5-lightning tok 5.3654, qwen3-4b tok 6.4044. competition/results/ holds these seven runs.
+  Head 8e9c538a, the same code without item 5 of the description, ran on every preparation row, the entered rows in
+  three containers each (competition/ablations/without-arrow-read-<row>/, the three runs in its runs/). Its gains, an
+  entered row's as the median of three runs, then the range: gemma4-26b-a4b dp 3.1558, tok 3.4201, 3.4066 to 3.4303;
+  gpt-oss-20b dp 3.4057, tok 3.6452, 3.4359 to 8.2523; inkling2-small dp 3.2609, 3.2426 to 3.4490, tok 3.7627;
+  mistral-small-4 dp 3.3051, tok 3.6928, 3.4896 to 9.0931; muse-glimmer-30b dp 3.0980, tok 3.7643, 3.4346 to 5.4907;
+  muse-spark-open dp 3.0905, tok 3.4968; nemotron-3.5-lightning dp 3.3856, tok 3.9912, 3.7775 to 9.5421; qwen3-4b dp
+  3.9755, tok 4.8392, 4.7999 to 7.1114. In 5 of those 21 runs the base kept 0.33 to 0.49 of its CPUs busy, against 0.59
+  to 0.75 in the others, its rate fell to 1.60 to 2.34 million tokens/s (3.00 to 5.13 million in the other tokenization
+  runs) and the gain rose to 5.49 to 9.54.
+  Item 5 alone, measured in one job with head 8e9c538a as the base (competition/ablations/arrow-read-<row>/): on this
+  row the kit counts it as 1.000, within noise, the medians being 15,785,228.6 and 21,492,786.2 tokens/s against a noise
+  margin of 0.6896; on inkling2-small dp it gained 1.2678, outside a margin of 0.1065. The same code without the
+  gigatoken encode (head e7e4414b) gained 1.5407 on this row, the median of three runs
+  (competition/ablations/without-gigatoken-qwen3-4b-tokenization-cpu16/), and every row at e7e4414b is in
+  competition/ablations/without-gigatoken-<row>/."
 limitations: "Only text-mode bakes on the hf tokenizer backend take the batched path. Chat and VLM rows, the gigatoken
   backend, and a Rust tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the
   per-row map, as fast as before. gigatoken is checked against the tokenizer only on a fixed probe set before the bake;
   on the kit's rows the batch digests matched the base's on every repeat. When gigatoken is missing, fails the probes or
-  is turned off with HALO_TEXT_BAKE_GIGATOKEN=0, the bake is head e7e4414b's, at gain 1.5407 on this row. compare.log
+  is turned off with HALO_TEXT_BAKE_GIGATOKEN=0, the bake encodes with encode_batch_fast, as head e7e4414b does, which
+  gained 1.5407 on this row. compare.log
   keeps no output of the bake, so it does not show which encoder a launch used; the Dockerfile installs the gigatoken
   extra into the Halo image. gigatoken sizes its thread pool to the CPUs the process may use, and a worker count of 1
   runs it on one thread. Peak memory of a bake was not measured. Training steps are untouched: the change is in
