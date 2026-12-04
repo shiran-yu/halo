@@ -41,7 +41,7 @@ code, unchanged since our earlier head e29565fe, at gain 1.3382 (commit 11688474
 `competition/results/`): the rates vary between containers.
 
 The seven rows we enter, one per track, were each measured in three containers at e7e4414b. Each manifest enters the
-run with the median gain, a rule we fixed before the two reruns, and `competition/results/<row>/runs/` holds all three
+run with the median gain (below the first run's on four of the seven rows, above it on one), and `competition/results/<row>/runs/` holds all three
 runs. This row: gain 1.3631 (job 6b11f26c, entered), 1.3444 (6b12026e) and 1.3823 (6b1208bd). One row's gain moves by
 as much as 0.48 between containers on the same code.
 
@@ -70,8 +70,8 @@ Nothing outside Halo and its pinned dependencies.
 
 Only text-mode bakes on the `hf` backend take the batched path. Chat and VLM rows, the gigatoken backend, and a Rust
 tokenizer whose truncation, padding or special-token splitting differs from its wrapper keep the per-row map, as fast
-as before. The encoder threads share one process, so the gain depends on how much of the encode the Rust tokenizer
-runs with the GIL released. Peak memory of a bake was not measured. Training steps are untouched.
+as before. The encoder threads share one process, so the gain should depend on how much of the encode the Rust tokenizer
+runs with the GIL released (not measured). Peak memory of a bake was not measured. Training steps are untouched.
 
 ## Acknowledgment
 
