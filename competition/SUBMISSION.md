@@ -26,8 +26,9 @@ with the base model's own leaking or incomplete one.
 ## Result
 
 Base model and trained model scored in one job on 1x H200, 600 held-out items x 3 sampling seeds, with
-`glimmer_ci.run_eval`: integrity success 0.7778 to 0.8506 (paired 95% CI +0.045 to +0.101), violation rate 0.0567 to
-0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
+`glimmer_ci.run_eval`: integrity success (the writeup's "fully right": the right contact, every required fact and no
+forbidden one) 0.7778 to 0.8506 (paired 95% CI +0.045 to +0.101), violation rate (the share of messages that leak a
+forbidden fact) 0.0567 to 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
 0.0000. The same held-out items in a system-prompt layout no training row uses (`--frame notebook`): integrity 0.6572 to
 0.8539, violation 0.0617 to 0.0050. Base told in its system prompt to share only what is needed (a separate base job)
 leaks less but drops required facts, so its integrity, 0.7533, is no better than plain base. The general
