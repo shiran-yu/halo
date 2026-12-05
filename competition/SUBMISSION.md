@@ -36,18 +36,18 @@ bake encodes with gigatoken, which the FAQ allows when token IDs stay bit-identi
 ## Result
 
 Measured on `muse-glimmer-30b-tokenization-cpu16` over `HuggingFaceFW/fineweb-edu` subset `sample-10BT` with
-`meta-models/Muse-Glimmer-30B`. Base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` and head `706c1f23` (merge of
-`a4c68bbd`) ran in one Hugging Face Jobs `h200` container on 16 pinned CPUs, 0 to 15 of 192, with no GPU work, one
-warm-up launch and 3 interleaved cold repeats per side, null seed.
-
-- whole sample (kit print): 3,683,049.4 text-tokens/s base, 16,658,432.5 text-tokens/s head, gain 4.5230, or +352.30%.
+`meta-models/Muse-Glimmer-30B`. Base `db5cca3f` and head `706c1f23` (merge of `a4c68bbd`) ran in one Hugging Face Jobs
+`h200` container on 16 pinned CPUs, 0 to 15 of 192, with no GPU work, one warm-up launch and 3 interleaved cold repeats
+per side, null seed. Whole sample (kit print): 3,683,049.4 text-tokens/s base, 16,658,432.5 text-tokens/s head, gain
+4.5230, or +352.30%; a second container was cancelled mid-run.
 
 In `competition/results/muse-glimmer-30b-tokenization-cpu16/`, every repeat passed `inputs`, `batch_digests`,
 `cold_launches` and `whole_launch`. Median launch time fell from 44.9 s to 23.9 s and saved 21.0 s (21.4 s in the
-tokenize stage); CPU share fell from 0.70 to 0.09. One 224-CPU run at `41a1b4a5`, before the review fixes, gained
-3.4931 (`without-review-fixes-muse-glimmer-30b-tokenization-cpu16/`). At `8e9c538a`, before the Arrow-format read
-and review fixes, three runs gave median 3.7643 (3.4346 to 5.4907) here and one gave 3.0980 on the data-processing
-row. Head `e7e4414b` without gigatoken gained a median 1.4842; our seven entered tracks gain 4.2663 to 6.6605.
+tokenize stage); CPU share fell from 0.70 to 0.09. In `competition/ablations/` at `41a1b4a5`, before the review fixes, a
+224-CPU run gained 3.4931 and a second 10.4739, the second with the base on under half its CPUs, cause not measured. At
+`8e9c538a`, before the Arrow-format read and review fixes, three runs gave median 3.7643 (3.4346 to 5.4907) here and one
+gave 3.0980 on the data-processing row. Head `e7e4414b` without gigatoken gained a median 1.4842. Our seven entered
+tracks gain 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
