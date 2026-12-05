@@ -1,6 +1,6 @@
 # Development benchmarks
 
-The three runs behind "How we found it" in the writeup: each script as it ran (ruff-formatted, with a `ruff: noqa`
+The three diagnostic runs the writeup cites: each script as it ran (ruff-formatted, with a `ruff: noqa`
 line added) and its log. They ran on Modal H100 containers on 2026-12-02, on 16 pinned CPUs, with the Qwen3 row's
 FineWeb-Edu sample. They are not kit measurements. "M2" is the batched path before its Arrow build.
 

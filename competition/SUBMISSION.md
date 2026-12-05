@@ -43,11 +43,11 @@ Measured on `nemotron-3.5-lightning-tokenization-cpu16` (`HuggingFaceFW/fineweb-
 text-tokens/s at base, 22,179,384.6 at head `16c4312d`, gain 5.1483 or +414.83%. A second container gained 5.1126.
 
 Every repeat passed `inputs`, `batch_digests`, `cold_launches`, and `whole_launch`. Median launch-to-exit fell from 40.9
-s to 21.7 s with a 22.6 s head warm-up, saving 19.2 s, and median CPU share fell from 0.72 to 0.09. This row's ablations
+s to 21.7 s with a 22.6 s head warm-up, saving 19.2 s, and median CPU share fell from 0.73 to 0.09. This row's ablations
 (`competition/ablations/`) gained 1.3631 at `e7e4414b` and 3.9912 at `8e9c538a` (3-container medians, the latter 3.7775
 to 9.5421 as one base under-used its CPUs), and 5.3654 and 6.4078 (two runs) at `41a1b4a5` before review fixes. Seven
 entered rows span 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three); at 41a1b4a5, first
-runs 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.31 to 0.48 base share; we did not measure why.
+runs 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.32 to 0.49 base share; we did not measure why.
 
 ## How to reproduce
 
