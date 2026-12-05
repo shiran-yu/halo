@@ -36,16 +36,17 @@ without per-row Python strings. `transmit_format` restores the format, and `Json
 ## Result
 
 We measured `gemma4-26b-a4b-tokenization-cpu16` on FineWeb-Edu `sample-10BT` in a Hugging Face Jobs `h200` container
-`public.ecr.aws/whitecircle/halo:hopper-1.3.0` on 16 pinned CPUs, 0-15 of the 224 CPUs the container's nproc printed.
-It ran CPU only with no GPU work, 1 discarded warm-up launch and 3 interleaved cold repeats per side, `seed: null`:
-
-- whole sample: base `db5cca3f` 2,987,179.2 text-tokens/s, head `bc15d7db` 12,744,240.1, gain 4.2663 (+326.63%).
+`public.ecr.aws/whitecircle/halo:hopper-1.3.0` on 16 pinned CPUs, 0-15 of the 224 CPUs the container's nproc printed. It
+ran CPU only with no GPU work, 1 discarded warm-up launch and 3 interleaved cold repeats per side, `seed: null`: base
+`db5cca3f` 2,987,179.2 text-tokens/s, head `bc15d7db` 12,744,240.1, gain 4.2663 (+326.63%). A second container at the
+same head gained 4.0682.
 
 Every repeat passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch` in job `6b132f03dccc34da944f4b86`
-under `competition/results/gemma4-26b-a4b-tokenization-cpu16/`. Median launch-to-exit time fell from 51.4 s to
-27.3 s, saving 24.1 s per launch. At `41a1b4a5`, before the review fixes, this row gained 4.1255. Head `e7e4414b`,
-without the gigatoken encode, gained a median 1.8051 across 3 runs here. Head `8e9c538a`, the same code without the
-Arrow-format read, gained a median 3.4201 across 3 runs, range 3.4066 to 3.4303, and data-processing gained 3.1558.
+under `competition/results/gemma4-26b-a4b-tokenization-cpu16/`. Median launch-to-exit time fell from 51.4 s to 27.3 s,
+saving 24.1 s per launch. At `41a1b4a5`, before the review fixes, this row gained 4.1255 and 8.4389 in two runs, the
+second with the base on under half its CPUs, cause not measured. Head `e7e4414b`, without the gigatoken encode, gained a
+median 1.8051 across 3 runs here. Head `8e9c538a`, the same code without the Arrow-format read, gained a median 3.4201
+across 3 runs, range 3.4066 to 3.4303, and data-processing gained 3.1558.
 
 ## How to reproduce
 
@@ -53,9 +54,8 @@ Arrow-format read, gained a median 3.4201 across 3 runs, range 3.4066 to 3.4303,
 python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
 ```
 
-Run inside the Halo image from clean checkouts of `db5cca3f2f529557a50dc9c76d116469dfbbdb32` and branch `opt-gemma`,
-each with its own `--root` on local disk. No GPU is used. `run.minutes` is null because a cold run from an empty
-scratch root and Hub cache was not timed.
+Run inside the Halo image from clean checkouts of `db5cca3f` and branch `opt-gemma`, each with its own `--root` on local
+disk. No GPU is used. `run.minutes` is null because a cold run from an empty scratch root and Hub cache was not timed.
 
 ## What it builds on
 
