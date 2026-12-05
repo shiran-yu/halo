@@ -48,7 +48,7 @@ Every repeat passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch
 the review fixes, it gained 4.8459 and 7.4747 in two runs, the second with the base on under half its CPUs, cause not
 measured. At `8e9c538a` without the Arrow-format read, `gpt-oss-20b` gained a median 3.6452 over three runs that ranged
 from 3.4359 to 8.2523 on tokenization and 3.4057 on data-processing; at `e7e4414b` without `gigatoken`, it gained a
-median 1.4372. All seven tracks span 4.2663 to 6.6605 (base CPU share 0.58 to 0.72), second containers on four 4.0682 to
+median 1.4372. All seven tracks span 4.2663 to 6.6605 (base CPU share 0.59 to 0.73), second containers on four 4.0682 to
 6.0383 (cancelled on three); at `41a1b4a5` first runs 3.4931 to 6.4044, second 6.4078 to 10.4739.
 
 ## How to reproduce
