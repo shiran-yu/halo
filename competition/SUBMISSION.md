@@ -44,10 +44,10 @@ per side, null seed. Whole sample (kit print): 3,683,049.4 text-tokens/s base, 1
 In `competition/results/muse-glimmer-30b-tokenization-cpu16/`, every repeat passed `inputs`, `batch_digests`,
 `cold_launches` and `whole_launch`. Median launch time fell from 44.9 s to 23.9 s and saved 21.0 s (21.4 s in the
 tokenize stage); CPU share fell from 0.70 to 0.09. In `competition/ablations/` at `41a1b4a5`, before the review fixes, a
-224-CPU run gained 3.4931 and a second 10.4739, the second with the base on under half its CPUs, cause not measured. At
-`8e9c538a`, before the Arrow-format read and review fixes, three runs gave median 3.7643 (3.4346 to 5.4907) here and one
-gave 3.0980 on the data-processing row. Head `e7e4414b` without gigatoken gained a median 1.4842. Our seven entered
-tracks gain 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
+224-CPU run gained 3.4931 and a 192-CPU run 10.4739, the second with the base on under half its CPUs, cause not
+measured. At `8e9c538a`, before the Arrow-format read and review fixes, three runs gave median 3.7643 (3.4346 to 5.4907)
+here and one gave 3.0980 on the data-processing row. Head `e7e4414b` without gigatoken gained a median 1.4842. Our seven
+entered tracks gain 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
