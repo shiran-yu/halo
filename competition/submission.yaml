@@ -217,7 +217,7 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   containers printed 192 CPUs (224 for gemma4-26b-a4b and gpt-oss-20b) and the base kept 0.58 to 0.72 of its CPUs busy.
   Gains, dp for data-processing and tok for tokenization: gemma4-26b-a4b tok 4.2663, gpt-oss-20b tok 4.5562,
   inkling2-small dp 4.6631, mistral-small-4 tok 5.0415, muse-glimmer-30b tok 4.5230, nemotron-3.5-lightning tok 5.1483,
-  qwen3-4b tok 6.6605. competition/results/ holds these seven runs and, in each row's runs/, the second containers, and
+  qwen3-4b tok 6.6605. competition/results/ holds these seven runs and, in four rows' runs/, their second containers, and
   competition/results/hf_jobs.tsv every compare.py job we ran on Hugging Face Jobs. Second containers at the entered
   heads gained 4.0682 to 6.0383 on four rows, each below its entered run; on the other three rows they were cancelled
   mid-run. The same rows at 41a1b4a5, before the review fixes (competition/ablations/without-review-fixes-<row>/),
