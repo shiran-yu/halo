@@ -35,19 +35,19 @@ while Hugging Face or in-bake errors raise. The row pins `tokenizer_backend: hf`
 
 ## Result
 
-Measured on `mistral-small-4-tokenization-cpu16` over 100,000 pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` rows
-with Mistral Small 4's null-normalizer BPE tokenizer on CPUs 0 to 15 of a 192-CPU Hugging Face Jobs `h200` container
-in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`, H200 unused, 3 interleaved cold launches per side after 1 warm-up.
-
-- whole sample: 4,204,542.2 text-tokens/s at `db5cca3f` to 21,197,007.8 text-tokens/s at `986ca4ee`, the merge of
-  `a4c68bbd`, gain 5.0415 or +404.15%, recorded in job `6b1338515f905d9800576027`.
+Measured on `mistral-small-4-tokenization-cpu16` over 100,000 pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` rows with
+Mistral Small 4's null-normalizer BPE tokenizer on CPUs 0 to 15 of a 192-CPU Hugging Face Jobs `h200` container in
+`public.ecr.aws/whitecircle/halo:hopper-1.3.0`, H200 unused, 3 interleaved cold launches per side after 1 warm-up. Whole
+sample: 4,204,542.2 text-tokens/s at `db5cca3f` to 21,197,007.8 text-tokens/s at `986ca4ee`, the merge of `a4c68bbd`,
+gain 5.0415 or +404.15%, in job `6b1338515f905d9800576027`; a second container was cancelled mid-run.
 
 The bake uses no seed, and every repeat passed `inputs`, `batch_digests`, `cold_launches`, and `whole_launch`. Median
-launch-to-exit time fell from 42.6 s to 22.6 s, with a 23.2 s head warm-up, saving 19.9 s in the clock and 20.0 s
-from launch to exit. Median CPU share, CPU seconds in the clock per pinned CPU and second, fell from 0.71 to 0.09. On
-this row, `e7e4414b` without `gigatoken` gained 1.3709, the median of 3 runs, `8e9c538a` without Arrow reads gained
-3.6928, the median of 3 runs from 3.4896 to 9.0931, and `41a1b4a5` before review fixes gained 5.1073 in 1 run. Across
-all seven entered tracks at `a4c68bbd`, gains span 4.2663 to 6.6605 in `submission.yaml` `notes`.
+launch-to-exit time fell from 42.6 s to 22.6 s, with a 23.2 s head warm-up, saving 19.9 s in the clock and 20.0 s from
+launch to exit. Median CPU share, CPU seconds in the clock per pinned CPU and second, fell from 0.71 to 0.09. On this
+row, `e7e4414b` without `gigatoken` gained 1.3709, the median of 3 runs, `8e9c538a` without Arrow reads gained 3.6928,
+the median of 3 runs from 3.4896 to 9.0931, and `41a1b4a5` before review fixes gained 5.1073 and 8.1346 in two runs, the
+second with the base on under half its CPUs, cause not measured. Across all seven entered tracks at `a4c68bbd`, gains
+span 4.2663 to 6.6605 in `submission.yaml` `notes`, and second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
