@@ -48,8 +48,8 @@ raised that to 4.8392 over 4.7999 to 7.1114, with 7.1114 among five of 21 runs a
 to 0.75. One Qwen3 data-processing run there gained 3.9755. `arrow-read-qwen3-4b-tokenization-cpu16/` measured
 `41a1b4a5` against `8e9c538a`: medians 15,785,228.6 and 21,492,786.2 `text-tokens/s`, 1.000 within a 0.6895 margin.
 Seven entered rows on 192 or 224-CPU containers at 0.58 to 0.72 base share span 4.2663 to 6.6605; second containers on
-four gained 4.0682 to 6.0383, each lower, and three were cancelled. At `41a1b4a5`, before review fixes, first runs span
-3.4931 to 6.4044 and second runs 6.4078 to 10.4739, 5 of 7 at 0.31 to 0.48 base share; we did not measure why.
+four rows gained 4.0682 to 6.0383, each lower, and were cancelled on the other three. Before review fixes (`41a1b4a5`),
+first runs span 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.31 to 0.48 base share; we did not measure why.
 
 ## How to reproduce
 
