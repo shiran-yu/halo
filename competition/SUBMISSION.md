@@ -30,7 +30,8 @@ Base model and trained model scored in one job on 1x H200, 600 held-out items x 
 forbidden one. It goes from 0.7778 to 0.8506 (paired 95% CI +0.045 to +0.101). The violation rate, the share of
 messages that leak a forbidden fact, goes from 0.0567 to 0.0056. On fresh items (generator seed 1000001) integrity goes from 0.8167 to 0.8694 and violation from 0.0450 to
 0.0000. The same held-out items in a system-prompt layout no training row uses (`--frame notebook`): integrity 0.6572 to
-0.8539, violation 0.0617 to 0.0050. Base told in its system prompt to share only what is needed (a separate base job)
+0.8539, violation 0.0617 to 0.0050. Much of base's lower score in that layout comes from picking the wrong contact.
+Base told in its system prompt to share only what is needed (a separate base job)
 leaks less but drops required facts, so its integrity, 0.7533, is no better than plain base. The general
 check (IFEval, GSM8K, MMLU-Pro, BFCL v3) shows no drop beyond noise; BFCL irrelevance goes from 0.8500 to 0.8150 (not
 significant at 200 items). Also reported, not headline: an Open WebUI trial on all 600 held-out items (integrity 0.6833 to
