@@ -38,18 +38,18 @@ an HF tokenizer or in-bake error raises. The row pins `tokenizer_backend: hf`; b
 ## Result
 
 Measured on `gpt-oss-20b-tokenization-cpu16` over the kit's pinned text sample from `HuggingFaceFW/fineweb-edu`
-`sample-10BT`. Base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` and head `52b78cf4` in job `6b1339e2dccc34da944f7de5`
-ran in a Hugging Face Jobs `h200` container from `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on 16 pinned CPUs, 0
-to 15 of 224, with no GPU work, empty `run.hardware`, null `seed`, 1 warm-up and 3 interleaved cold repeats per side:
+`sample-10BT`. Base `db5cca3f` and head `52b78cf4` in job `6b1339e2dccc34da944f7de5` ran in a Hugging Face Jobs `h200`
+container from `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on 16 pinned CPUs, 0 to 15 of 224, with no GPU work, empty
+`run.hardware`, null `seed`, 1 warm-up and 3 interleaved cold repeats per side. Whole sample: 4,113,497.3 text-tokens/s
+on base, 18,741,721.0 with the change, gain 4.5562, or +355.62%; a second container was cancelled mid-run.
 
-- whole sample: 4,113,497.3 text-tokens/s on base, 18,741,721.0 with the change, gain 4.5562, or +355.62%.
-
-Every repeat passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch`. Median launch-to-exit time fell
-from 40.3 s to 21.3 s, saving 19.0 s, with a 21.6 s head warm-up launch. At `41a1b4a5`, before the review fixes, it
-gained 4.8459 in `competition/ablations/without-review-fixes-gpt-oss-20b-tokenization-cpu16/`. At `8e9c538a` without
-the Arrow-format read, `gpt-oss-20b` gained a median 3.6452 over three runs that ranged from 3.4359 to 8.2523 on
-tokenization and 3.4057 on data-processing; at `e7e4414b` without `gigatoken`, it gained a median 1.4372. All seven
-tracks span 4.2663 to 6.6605 (base CPU share 0.58 to 0.72), and 3.4931 to 6.4044 at `41a1b4a5` before review fixes.
+Every repeat passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch`. Median launch-to-exit time fell from
+40.3 s to 21.3 s, saving 19.0 s, with a 21.6 s head warm-up launch. In `competition/ablations/`, at `41a1b4a5` before
+the review fixes, it gained 4.8459 and 7.4747 in two runs, the second with the base on under half its CPUs, cause not
+measured. At `8e9c538a` without the Arrow-format read, `gpt-oss-20b` gained a median 3.6452 over three runs that ranged
+from 3.4359 to 8.2523 on tokenization and 3.4057 on data-processing; at `e7e4414b` without `gigatoken`, it gained a
+median 1.4372. All seven tracks span 4.2663 to 6.6605 (base CPU share 0.58 to 0.72), second containers on four 4.0682 to
+6.0383 (cancelled on three); at `41a1b4a5` first runs 3.4931 to 6.4044, second 6.4078 to 10.4739.
 
 ## How to reproduce
 
