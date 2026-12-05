@@ -212,7 +212,7 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   outside competition/ the seven track branches hold the same files as a4c68bbd, which descends from the commits named
   below.
   Each of the seven rows we enter, one per track, is entered as one run at its track branch's merge of a4c68bbd; the
-  containers printed 192 CPUs (224 for gemma4-26b-a4b and gpt-oss-20b) and the base kept 0.58 to 0.72 of its CPUs busy.
+  containers printed 192 CPUs (224 for gemma4-26b-a4b and gpt-oss-20b) and the base kept 0.59 to 0.73 of its CPUs busy.
   Gains, dp for data-processing and tok for tokenization: gemma4-26b-a4b tok 4.2663, gpt-oss-20b tok 4.5562,
   inkling2-small dp 4.6631, mistral-small-4 tok 5.0415, muse-glimmer-30b tok 4.5230, nemotron-3.5-lightning tok 5.1483,
   qwen3-4b tok 6.6605. competition/results/ holds these seven runs and, in four rows' runs/, their second containers, and
@@ -221,21 +221,21 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   mid-run. The same rows at 41a1b4a5, before the review fixes (competition/ablations/without-review-fixes-<row>/),
   gained 4.1255, 4.8459, 4.2816, 5.1073, 3.4931, 5.3654 and 6.4044 in the order above in a first run each, this row's
   3.4931 in a container that printed 224 CPUs. A second run each on Dec 5 gained 8.4389, 7.4747, 9.7531, 8.1346,
-  10.4739, 6.4078 and 7.5943. In 5 of those 7 runs the base kept 0.31 to 0.48 of its CPUs busy, and we did not measure
+  10.4739, 6.4078 and 7.5943. In 5 of those 7 runs the base kept 0.32 to 0.49 of its CPUs busy, and we did not measure
   the cause. This row's second run, job 6b144bb15f905d98005c0bd6, measured 1,577,690.4 and 16,524,603.5 text-tokens/s,
-  the base on 0.33 of its CPUs, margin 0.0590.
+  the base on 0.34 of its CPUs, margin 0.0591.
   Head 8e9c538a, the same code without item 5 of the description, ran on every preparation row, the entered rows in
   three containers each (competition/ablations/without-arrow-read-<row>/, the three runs in its runs/). Its gains, an
   entered row's as the median of three runs, then the range: gemma4-26b-a4b dp 3.1558, tok 3.4201, 3.4066 to 3.4303;
   gpt-oss-20b dp 3.4057, tok 3.6452, 3.4359 to 8.2523; inkling2-small dp 3.2609, 3.2426 to 3.4490, tok 3.7627;
   mistral-small-4 dp 3.3051, tok 3.6928, 3.4896 to 9.0931; muse-glimmer-30b dp 3.0980, tok 3.7643, 3.4346 to 5.4907;
   muse-spark-open dp 3.0905, tok 3.4968; nemotron-3.5-lightning dp 3.3856, tok 3.9912, 3.7775 to 9.5421; qwen3-4b dp
-  3.9755, tok 4.8392, 4.7999 to 7.1114. In 5 of those 21 runs the base kept 0.32 to 0.49 of its CPUs busy, against 0.58
-  to 0.75 in the others, its rate fell to 1.59 to 2.33 million tokens/s (3.00 to 5.13 million in the other tokenization
+  3.9755, tok 4.8392, 4.7999 to 7.1114. In 5 of those 21 runs the base kept 0.33 to 0.49 of its CPUs busy, against 0.59
+  to 0.75 in the others, its rate fell to 1.60 to 2.34 million tokens/s (3.00 to 5.13 million in the other tokenization
   runs) and the gain rose to 5.49 to 9.54.
   Item 5 alone, measured in one job with head 8e9c538a as the base (competition/ablations/arrow-read-<row>/): on
   qwen3-4b tok the kit counts it as 1.000, within noise, the medians being 15,785,228.6 and 21,492,786.2 tokens/s
-  against a noise margin of 0.6895; on inkling2-small dp it gained 1.2678, outside a margin of 0.1065. The same code
+  against a noise margin of 0.6896; on inkling2-small dp it gained 1.2678, outside a margin of 0.1065. The same code
   without the gigatoken encode (head e7e4414b) gained 1.4842 on this row, the median of three runs
   (competition/ablations/without-gigatoken-muse-glimmer-30b-tokenization-cpu16/), and every row at e7e4414b is in
   competition/ablations/without-gigatoken-<row>/."
