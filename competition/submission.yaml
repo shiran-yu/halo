@@ -163,7 +163,8 @@ partner:
     sample solved (338 of them are shipped SFT rows), and deepseek-ai/DeepSeek-V4-Pro-0813, at temperature 0,
     judged replies for leaks the string matcher cannot see: 900 dev replies of base and post-trained models, after
     1,200 requests that compared it with Kimi as a judge, then the 1,200 held-out seed-0 replies of base and the
-    shipped model."          # which partner platforms you used, and for what
+    shipped model. Code that calls Token Factory: the teacher step of glimmer_ci/make_data.sh through
+    glimmer_ci/backends.py (generate_openai), and glimmer_ci/judge.py."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
