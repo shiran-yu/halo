@@ -38,9 +38,11 @@ Row `qwen3-4b-tokenization-cpu16` measures `text-tokens/s` on `HuggingFaceFW/fin
 `803166d8`, merging `a4c68bbd`, ran one warm-up and 3 interleaved cold repeats per side in `6b132efc5f905d9800573329`:
 
 - whole sample: 2,991,494.7 without, 19,924,840.6 with the change, gain 6.6605, or +566.05%.
+- second container at the same head, `6b144e0f5f905d98005c0d75`: 3,610,844.2 and 21,803,226.6, gain 6.0383.
 
 Base repeats ran 2,580,712.2 to 3,034,266.5 `text-tokens/s` and head 18,922,272.3 to 23,515,579.5, setting a 0.3752
-noise margin, four times their median deviation over both sides, cleared by 6.6605. Repeats passed `inputs`,
+noise margin, four times their median deviation over both sides, cleared by 6.6605, and the second container's
+0.0429 by 6.0383. Repeats passed `inputs`,
 `batch_digests`, `cold_launches` and `whole_launch`. Launch time fell from 53.1 to 23.3 s, saving 29.8 s, with a 21.8 s
 warm-up. CPU seconds in the clock per pinned CPU and second, or CPU share, fell from 0.61 to 0.10 by tree and cgroup.
 
@@ -49,7 +51,9 @@ raised that to 4.8392 over 4.7999 to 7.1114, with 7.1114 among five of 21 runs a
 0.58 to 0.75. One Qwen3 data-processing run there gained 3.9755. `arrow-read-qwen3-4b-tokenization-cpu16/` measured
 `41a1b4a5` against `8e9c538a`: medians 15,785,228.6 and 21,492,786.2 `text-tokens/s`, 1.000 within a 0.6895 margin.
 Seven entered rows on 192 or 224-CPU containers at 0.58 to 0.72 base share span 4.2663 to 6.6605, and 3.4931 to 6.4044
-at `41a1b4a5` before review fixes.
+at `41a1b4a5` before review fixes. Second containers on four rows gained 4.0682 to 6.0383, each below its entered run,
+and three were cancelled. Second runs at `41a1b4a5` gained 6.4078 to 10.4739, 5 of 7 at 0.31 to 0.48 base share. We did
+not measure the cause.
 
 ## How to reproduce
 
