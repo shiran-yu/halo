@@ -36,20 +36,20 @@ Row `qwen3-4b-tokenization-cpu16` measures `text-tokens/s` on `HuggingFaceFW/fin
 `Qwen/Qwen3-4B-Instruct-2507` on 16 CPUs `0-15` of a 192-CPU Hugging Face Jobs `h200` container in image `hopper-1.3.0`.
 The row uses no GPU, so `run.hardware` is empty, and `seed` is null. Base `db5cca3f` and head `803166d8`, merging
 `a4c68bbd`, ran one warm-up and 3 interleaved cold repeats per side in `6b132efc5f905d9800573329` on the whole sample:
-2,991,494.7 without, 19,924,840.6 with the change, gain 6.6605, or +566.05%. Base repeats ran 2,580,712.2 to 3,034,266.5
-`text-tokens/s` and head 18,922,272.3 to 23,515,579.5, setting a 0.3752 noise margin, four times their median deviation
+2,991,494.7 without, 19,924,840.6 with the change, gain 6.6605, or +566.05%. Base repeats ran 2,580,712.2 to 3,034,266.6
+`text-tokens/s` and head 18,922,272.4 to 23,515,579.6, setting a 0.3753 noise margin, four times their median deviation
 over both sides, cleared by 6.6605. A second container at the same head, `6b144e0f5f905d98005c0d75`, measured
 3,610,844.2 and 21,803,226.6, gain 6.0383, clearing its 0.0429 margin. Repeats passed `inputs`, `batch_digests`,
 `cold_launches` and `whole_launch`. Launch time fell from 53.1 to 23.3 s, saving 29.8 s, with a 21.8 s warm-up. CPU
 seconds in the clock per pinned CPU and second, or CPU share, fell from 0.61 to 0.10 by tree and cgroup.
 
 In `competition/ablations/`, head `e7e4414b` without `gigatoken` gained a 1.5407 median. At `8e9c538a`, `gigatoken`
-raised that to 4.8392 over 4.7999 to 7.1114, with 7.1114 among five of 21 runs at 0.32 to 0.49 base share against 0.58
+raised that to 4.8392 over 4.7999 to 7.1114, with 7.1114 among five of 21 runs at 0.33 to 0.49 base share against 0.59
 to 0.75. One Qwen3 data-processing run there gained 3.9755. `arrow-read-qwen3-4b-tokenization-cpu16/` measured
-`41a1b4a5` against `8e9c538a`: medians 15,785,228.6 and 21,492,786.2 `text-tokens/s`, 1.000 within a 0.6895 margin.
-Seven entered rows on 192 or 224-CPU containers at 0.58 to 0.72 base share span 4.2663 to 6.6605; second containers on
+`41a1b4a5` against `8e9c538a`: medians 15,785,228.6 and 21,492,786.2 `text-tokens/s`, 1.000 within a 0.6896 margin.
+Seven entered rows on 192 or 224-CPU containers at 0.59 to 0.73 base share span 4.2663 to 6.6605; second containers on
 four rows gained 4.0682 to 6.0383, each lower, and were cancelled on the other three. Before review fixes (`41a1b4a5`),
-first runs span 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.31 to 0.48 base share; we did not measure why.
+first runs span 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.32 to 0.49 base share; we did not measure why.
 
 ## How to reproduce
 
