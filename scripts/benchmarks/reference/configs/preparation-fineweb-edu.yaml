@@ -11,4 +11,4 @@ append_eos: true
 pack_sequences: true
 packing_strategy: bfd
 max_length: 4096
-tokenizer_backend: hf
+tokenizer_backend: gigatoken
