@@ -342,7 +342,7 @@ def test_killed_merge_leaves_no_config_and_recovers_on_rerun(driver_env: DriverE
     driver_env.clear_calls()
     recovered = driver_env.run("sft")
     assert recovered.returncode == 0, recovered.stderr
-    assert "--resume_from_checkpoint=true" in driver_env.calls()[0]
+    assert driver_env.calls()[0][0] == "scripts/after_training/merge_peft_adapters.py"  # merged, not resumed (f8388b03)
     assert (driver_env.out_dir / "sft-merged" / "config.json").is_file()
     assert not (driver_env.out_dir / "sft-merged.tmp").exists()
 
