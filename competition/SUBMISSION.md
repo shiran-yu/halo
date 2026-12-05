@@ -37,17 +37,17 @@ partner-track entry shares `opt-hf`'s code with no uniqueness claim and merges `
 
 Input rows per second over the cold packed text bake of `HuggingFaceFW/fineweb-edu` `sample-10BT` with
 `thinkingmachines/Inkling-2-Small`, whose tokenizer `Inkling-2-Mini` shares, via `compare.py run` in a 192-CPU Hugging
-Face Jobs `h200` container on `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Each side ran on 16 CPUs 0-15 with no
-H200 work, 1 warm-up and 3 interleaved repeats against base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, with no seed.
-
-- whole sample: 3,020.0 rows/s base, 14,082.5 rows/s head, gain 4.6631, +366.31%, outside the kit's noise margin.
+Face Jobs `h200` container on `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Each side ran on 16 CPUs 0-15 with no H200
+work, 1 warm-up and 3 interleaved repeats against base `db5cca3f`, with no seed. Whole sample: 3,020.0 rows/s base,
+14,082.5 rows/s head, gain 4.6631, +366.31%, outside the kit's noise margin; a second container gained 4.1809.
 
 Every repeat at `c5300dad` in job `6b132f0bdccc34da944f4bc1` passed `inputs`, `batch_digests`, `cold_launches`, and
 `whole_launch`. Median launch time fell from 50.1 to 25.5 s, saving 24.6 s, and CPU share fell from 0.62 to 0.12. Head
-`e7e4414b`, without `gigatoken` encode or Arrow read, had a 1.4095 3-run median. Head `8e9c538a`, adding `gigatoken`
-encode, gained 3.2609 over base as a 3-run median from 3.2426 to 3.4490, and 3.7627 on `Inkling-2-Small` tokenization.
-Alone from `8e9c538a` to `41a1b4a5`, Arrow read gained 1.2678 from 12,498.4 to 15,845.3 rows/s outside a 0.1065 margin.
-At `41a1b4a5`, before review fixes, 1 run gained 4.2816. The 7 entered `a4c68bbd` merges gained 4.2663 to 6.6605.
+`e7e4414b`, without `gigatoken` encode or Arrow read, had a 1.4095 3-run median; `8e9c538a`, adding `gigatoken` encode,
+gained 3.2609 (3-run median, 3.2426 to 3.4490), and 3.7627 on `Inkling-2-Small` tokenization. Alone from `8e9c538a` to
+`41a1b4a5`, Arrow read gained 1.2678 from 12,498.4 to 15,845.3 rows/s outside a 0.1065 margin. At `41a1b4a5`, before
+review fixes, 2 runs gained 4.2816 and 9.7531, the second with the base on under half its CPUs, cause not measured. The
+7 entered `a4c68bbd` merges gained 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
