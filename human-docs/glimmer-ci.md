@@ -71,7 +71,8 @@ For White Circle policy scoring, `glimmer_ci.wc_rewards prepare` writes the comp
 The recipes read `data/glimmer_ci/sft.jsonl` and `data/glimmer_ci/dpo.jsonl` in the checkout. Rebuild them with `bash glimmer_ci/make_data.sh data/glimmer_ci`, or download the published rows, then run the training pipeline from the checkout root inside the Halo image on one GPU with `glimmer_ci/train_ministral3_8b.sh`:
 
 ```bash
-hf download shiran-yu/glimmer-ci-train sft.jsonl dpo.jsonl --repo-type dataset --local-dir data/glimmer_ci
+hf download shiran-yu/glimmer-ci-train sft.jsonl dpo.jsonl --repo-type dataset --local-dir data/glimmer_ci \
+  --revision f0da72ce39a3fcf5d5ad87caedca83f240c00615
 bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo
 ```
 
