@@ -6,7 +6,7 @@
 - Category: tokenization
 - Reference row: muse-glimmer-30b-tokenization-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-meta) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-meta
 
 ## What changed and why
