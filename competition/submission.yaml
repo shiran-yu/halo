@@ -172,7 +172,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -182,13 +182,13 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/shiran-yu/halo-trajectories/blob/main/trajectories.tar.gz"]
 builds_on:          # anyone else's published work you reused. You only get credit for what you add on top.
 - "awkward 2.12.0 (Scikit-HEP, BSD-3-Clause, https://github.com/scikit-hep/awkward), which gigatoken depends on: its from_arrow hands gigatoken the text column's Arrow buffers in item 5 of the description"
 - "gigatoken 0.9.0 by Marcel Rød (MIT, https://github.com/marcelroed/gigatoken): its encode_batch encodes each batch in item 4 of the description; Halo pins it as an optional extra and its image installs it"
 - "Halo's tokenizer_backend: gigatoken backend (whitecircle/halo): item 4 runs its probe set (build_equivalence_probes, halo/model_loading/tokenizer_backend.py) before the bake uses gigatoken. Forced on db5cca3f in one line (head 4c8c8831, competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/), that backend gained 1.9806 on qwen3-4b-tokenization-cpu16 (3,516,473.9 to 6,964,645.7 text-tokens/s, margin 0.0352) in a separate Modal container (official base db5cca3f hf vs base plus gigatoken), not paired with opt-hf's Hugging Face Jobs 6.6605 run; it was not measured on gpt-oss-20b-tokenization-cpu16"
 - "Megatron-LM (NVIDIA, https://github.com/NVIDIA/Megatron-LM): tools/preprocess_data_fast.py (PR #6514) encodes with gigatoken behind HF tokenizers, as item 4 does; its _GigatokenTokenizer (PR #8294) sends a call that holds a Unicode 17 character to the HF tokenizer, which the bake's Unicode 16.0/17.0 guard does per row"
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/shiran-yu/halo-opt-gpt-oss" # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
@@ -203,6 +203,12 @@ artifacts:          # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - {name: "Claude Code", model: "claude-opus-5-5"}
 - {name: "Antigravity CLI", model: "gemini-4-carbon"}
+- {name: "Antigravity CLI", model: "gemini-4-neon"}
+- {name: "Antigravity CLI", model: "gemini-4-hydrogen"}
+- {name: "Antigravity CLI", model: "claude-opus-5-5"}
+- {name: "opencode", model: "deepseek-v4.1-flash"}
+- {name: "Codex CLI", model: "gpt-5.6-terra"}
+- {name: "GitHub Copilot CLI", model: "auto"}
 notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flavor, image
   public.ecr.aws/whitecircle/halo:hopper-1.3.0; its nvidia-smi lists an H200, compare.log). The row uses CPUs only, 16
   pinned CPUs of the 224 the container's nproc printed, so run.hardware is empty, as the FAQ asks for a CPU-only row.
