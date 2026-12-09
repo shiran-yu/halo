@@ -6,7 +6,7 @@
 - Category (optimization tracks): data-processing
 - Reference row (optimization tracks): nemotron-3.5-lightning-data-processing-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-nemotron) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-nemotron
 
 ## What changed and why
