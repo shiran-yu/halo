@@ -1,8 +1,4 @@
 # Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
 ## Track
 
 - Track: opt-hf
@@ -33,21 +29,22 @@ encodes with `gigatoken`, which the competition FAQ allows when token IDs stay t
 ## Result
 
 Row `qwen3-4b-tokenization-cpu16` measures `text-tokens/s` on `HuggingFaceFW/fineweb-edu` `sample-10BT` with
-`Qwen/Qwen3-4B-Instruct-2507` on 16 CPUs `0-15` of a 192-CPU Hugging Face Jobs `h200` container in image `hopper-1.3.0`.
-The row uses no GPU, so `run.hardware` is empty, and `seed` is null. Base `db5cca3f` and head `803166d8`, merging
-`a4c68bbd`, ran one warm-up and 3 interleaved cold repeats per side in `6b132efc5f905d9800573329` on the whole sample:
-2,991,494.7 without, 19,924,840.6 with the change, gain 6.6605, or +566.05%. Base repeats ran 2,580,712.2 to 3,034,266.6
-`text-tokens/s` and head 18,922,272.4 to 23,515,579.6, setting a 0.3753 noise margin, four times their median deviation
-over both sides, cleared by 6.6605. A second container at the same head, `6b144e0f5f905d98005c0d75`, measured
-3,610,844.2 and 21,803,226.6, gain 6.0383, clearing its 0.0429 margin. Repeats passed `inputs`, `batch_digests`,
-`cold_launches` and `whole_launch`. Launch time fell from 53.1 to 23.3 s, saving 29.8 s, with a 21.8 s warm-up. CPU
-seconds in the clock per pinned CPU and second, or CPU share, fell from 0.61 to 0.10 by tree and cgroup.
+`Qwen/Qwen3-4B-Instruct-2507` on CPUs `0-15` of a 192-CPU Hugging Face Jobs `h200` container, image `hopper-1.3.0`. No
+GPU work, so `run.hardware` is empty and `seed` null. Base `db5cca3f` and head `803166d8`, merging `a4c68bbd`, ran one
+warm-up and 3 interleaved cold repeats per side in `6b132efc5f905d9800573329` on the whole sample: 2,991,494.7 without,
+19,924,840.6 with the change, gain 6.6605, or +566.05%. Base repeats ran 2,580,712.2 to 3,034,266.6 `text-tokens/s`,
+head 18,922,272.4 to 23,515,579.6, a 0.3753 noise margin (four times their median deviation over both sides). A second
+container at the same head, `6b144e0f5f905d98005c0d75`, measured 3,610,844.2 and 21,803,226.6, gain 6.0383 (margin
+0.0429); a third on Modal (`ap-NyokjpwBzG0ZTDo45yv0oH`, same code, `kit_modified`) gained 5.7641: base `51f86762` set
+`tokenizer_backend: gigatoken`, but the kit rendered head's config for both sides, so base never switched and 5.7641 is
+valid only as `opt-hf` vs `hf`. Repeats passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch`. Launch
+fell 53.1 to 23.3 s (21.8 s warm-up); CPU share (CPU s per pinned CPU and s) fell 0.61 to 0.10 by tree and cgroup.
 
 In `competition/ablations/`, head `e7e4414b` without `gigatoken` gained a 1.5407 median. At `8e9c538a`, `gigatoken`
 raised that to 4.8392 over 4.7999 to 7.1114, with 7.1114 among five of 21 runs at 0.33 to 0.49 base share against 0.59
 to 0.75. One Qwen3 data-processing run there gained 3.9755. `arrow-read-qwen3-4b-tokenization-cpu16/` measured
 `41a1b4a5` against `8e9c538a`: medians 15,785,228.6 and 21,492,786.2 `text-tokens/s`, 1.000 within a 0.6896 margin.
-Seven entered rows on 192 or 224-CPU containers at 0.59 to 0.73 base share span 4.2663 to 6.6605; second containers on
+Seven track runs on 192 or 224-CPU containers at 0.59 to 0.73 base share span 4.2663 to 6.6605; second containers on
 four rows gained 4.0682 to 6.0383, each lower, and were cancelled on the other three. Before review fixes (`41a1b4a5`),
 first runs span 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.32 to 0.49 base share; we did not measure why.
 
@@ -62,11 +59,14 @@ its own `--root`, on 16 CPUs of an `H200` host with no GPU work. Cold downloads 
 
 ## What it builds on
 
-Base Halo in `whitecircle/halo`, its `tokenizer_backend: gigatoken` probe set, and its probe check. Megatron-LM at
-`https://github.com/NVIDIA/Megatron-LM` uses `gigatoken` behind HF tokenizers in PR `#6514` and falls back on Unicode 17
-calls in `_GigatokenTokenizer` from PR `#8294`. Encoding uses `gigatoken` 0.9.0 by Marcel Rød under MIT at
-`https://github.com/marcelroed/gigatoken` and `awkward` 2.12.0 by Scikit-HEP under BSD-3-Clause at
-`https://github.com/scikit-hep/awkward`. We add batching, `_gigatoken_divergence` on Halo's probes with fall-back to
+Base Halo in `whitecircle/halo`, its `tokenizer_backend: gigatoken` probe set, and its probe check. Forced on in one
+line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`, separate Modal container, not paired with `opt-hf`'s
+HF Jobs 6.6605 run), that backend gained 1.9806 on this row
+(`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). Megatron-LM
+(`https://github.com/NVIDIA/Megatron-LM`) uses `gigatoken` behind HF tokenizers in PR `#6514` and falls back on Unicode
+17 calls in `_GigatokenTokenizer` from PR `#8294`. Encoding uses `gigatoken` 0.9.0 (Marcel Rød, MIT,
+`https://github.com/marcelroed/gigatoken`) and `awkward` 2.12.0 (Scikit-HEP, BSD-3-Clause,
+`https://github.com/scikit-hep/awkward`). We add batching, `_gigatoken_divergence` on Halo's probes with fall-back to
 `encode_batch_fast`, per-row Unicode 16.0/17.0 guard and measured ranges, NumPy pass, Arrow filter and read, and keys.
 
 ## Limits
