@@ -1,5 +1,4 @@
 # Submission
-
 ## Track
 
 - Track: opt-gemma
@@ -59,13 +58,14 @@ disk. No GPU is used. `run.minutes` is null because a cold run from an empty scr
 
 ## What it builds on
 
-Halo, including its `gigatoken` backend's probes, and its image packages: `gigatoken` 0.9.0 by Marcel Rød under MIT
-at `https://github.com/marcelroed/gigatoken`, `awkward` 2.12.0 by Scikit-HEP under BSD-3-Clause, Hugging Face
-`tokenizers` and `datasets`, and PyArrow. NVIDIA Megatron-LM PR #6514 (`tools/preprocess_data_fast.py`) encoded
-whole files with `gigatoken` behind Hugging Face tokenizers, and PR #8294 (`_GigatokenTokenizer`) routes calls
-with Unicode 17 characters to the Hugging Face tokenizer. We wrote the batching, the Arrow-format map that hands
-the text column to `awkward`'s `from_arrow`, the NumPy id pass, the per-row guard over every code point assigned
-in Unicode 16.0 or 17.0, the Arrow row filter and the fingerprint wiring.
+Halo, its `gigatoken` probes, and image packages: `gigatoken` 0.9.0 (Marcel Rød, MIT,
+`https://github.com/marcelroed/gigatoken`), `awkward` 2.12.0 (Scikit-HEP, BSD-3-Clause), HF `tokenizers`, `datasets`,
+and PyArrow. Forced on in one line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`, separate Modal
+container, not paired with `opt-hf`'s HF Jobs 6.6605 run, not measured on this row), base Halo's backend gained 1.9806
+on `qwen3-4b-tokenization-cpu16` (`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). NVIDIA
+Megatron-LM PR #6514 (`tools/preprocess_data_fast.py`) encoded files with `gigatoken` behind HF tokenizers; PR #8294
+(`_GigatokenTokenizer`) routes Unicode 17 calls to HF. We wrote batching, the Arrow map handing text to `awkward`'s
+`from_arrow`, NumPy id pass, per-row Unicode 16.0/17.0 guard, Arrow filter and fingerprint wiring.
 
 ## Limits
 
