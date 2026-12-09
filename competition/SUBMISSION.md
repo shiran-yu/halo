@@ -45,7 +45,7 @@ Every repeat passed `inputs`, `batch_digests`, `cold_launches`, and `whole_launc
 s to 33.0 s with a 32.7 s head warm-up, saving 20.0 s, and median CPU share fell from 0.71 to 0.18. On
 `nemotron-3.5-lightning-tokenization-cpu16` the same code gained 5.1483 at `16c4312d` (HF Jobs) and 5.1126 in a second
 container. This row's ablations gained 1.3637 at `e7e4414b` and 3.3856 at `8e9c538a`. The seven entered rows span 4.2663
-to 6.6605; second containers on four tokenization rows gained 4.0682 to 6.0383 (cancelled on three).
+to 6.6605; second containers on four rows gained 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
