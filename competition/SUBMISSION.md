@@ -6,7 +6,7 @@
 - Category: tokenization
 - Reference row: mistral-small-4-tokenization-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-mistral) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-mistral
 
 ## What changed and why
