@@ -1,5 +1,4 @@
 # Submission
-
 ## Track
 
 - Track: opt-meta
@@ -35,11 +34,10 @@ bake encodes with gigatoken, which the FAQ allows when token IDs stay bit-identi
 
 ## Result
 
-Measured on `muse-glimmer-30b-tokenization-cpu16` over `HuggingFaceFW/fineweb-edu` subset `sample-10BT` with
-`meta-models/Muse-Glimmer-30B`. Base `db5cca3f` and head `706c1f23` (merge of `a4c68bbd`) ran in one Hugging Face Jobs
-`h200` container on 16 pinned CPUs, 0 to 15 of 192, with no GPU work, one warm-up launch and 3 interleaved cold repeats
-per side, null seed. Whole sample (kit print): 3,683,049.4 text-tokens/s base, 16,658,432.5 text-tokens/s head, gain
-4.5230, or +352.30%; a second container was cancelled mid-run.
+Measured on `muse-glimmer-30b-tokenization-cpu16` (`HuggingFaceFW/fineweb-edu` `sample-10BT`,
+`meta-models/Muse-Glimmer-30B`): base `db5cca3f` and head `706c1f23` (merge of `a4c68bbd`) in one HF Jobs `h200`
+container on 16 pinned CPUs (0 to 15 of 192, no GPU work, 1 warm-up, 3 interleaved cold repeats/side, null seed). Whole
+sample: 3,683,049.4 base, 16,658,432.5 head text-tokens/s, gain 4.5230 (+352.30%); second container cancelled.
 
 In `competition/results/muse-glimmer-30b-tokenization-cpu16/`, every repeat passed `inputs`, `batch_digests`,
 `cold_launches` and `whole_launch`. Median launch time fell from 44.9 s to 23.9 s and saved 21.0 s (21.4 s in the
@@ -47,7 +45,7 @@ tokenize stage); CPU share fell from 0.70 to 0.09. In `competition/ablations/` a
 224-CPU run gained 3.4931 and a 192-CPU run 10.4739, the second with the base on under half its CPUs, cause not
 measured. At `8e9c538a`, before the Arrow-format read and review fixes, three runs gave median 3.7643 (3.4346 to 5.4907)
 here and one gave 3.0980 on the data-processing row. Head `e7e4414b` without gigatoken gained a median 1.4842. Our seven
-entered tracks gain 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
+tracks' runs at `a4c68bbd` gain 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
@@ -61,21 +59,23 @@ head launches took a median 23.9 s (warm-up 24.0 s); an empty-cache run was not 
 
 ## What it builds on
 
-Base Halo's probe set (`_equivalence_probes`, renamed `build_equivalence_probes` by us) and its probe check
-`_verify_backend_equivalence`, which raises on a divergence, are in `tokenizer_backend.py`. NVIDIA Megatron-LM
-(`https://github.com/NVIDIA/Megatron-LM`) uses gigatoken in PR #6514 and routes Unicode 17 inputs to HF in PR
-#8294. We call `gigatoken` 0.9.0 by Marcel Rød (MIT, `https://github.com/marcelroed/gigatoken`) and `awkward`
-2.12.0 (Scikit-HEP, BSD-3-Clause, `https://github.com/scikit-hep/awkward`), whose `from_arrow` exposes Arrow buffers.
+Base Halo's probe set (`_equivalence_probes`, renamed `build_equivalence_probes`) and `_verify_backend_equivalence`
+(raising on divergence) are in `tokenizer_backend.py`; forced on in one line (official base `db5cca3f` `hf` vs
+base+`gigatoken` `4c8c8831`, separate Modal container, not paired with `opt-hf`'s HF Jobs 6.6605 run, not measured on
+this row), that backend gained 1.9806 on `qwen3-4b-tokenization-cpu16`
+(`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). NVIDIA Megatron-LM
+(`https://github.com/NVIDIA/Megatron-LM`) uses gigatoken in PR #6514 and routes Unicode 17 inputs to HF in PR #8294. We
+call `gigatoken` 0.9.0 (Marcel Rød, MIT, `https://github.com/marcelroed/gigatoken`) and `awkward` 2.12.0 (Scikit-HEP,
+BSD-3-Clause, `https://github.com/scikit-hep/awkward`), whose `from_arrow` exposes Arrow buffers.
 
 ## Limits
 
-Only text-mode bakes on `tokenizer_backend: hf` take this path; chat and VLM rows, `tokenizer_backend: gigatoken`,
-tokenizers overriding or binding a fast-call step, and Rust tokenizers differing from the wrapper on truncation,
-padding or special tokens keep the per-row map, and `Json` columns use Python batches without the Arrow-format read.
-Without gigatoken, on load or probe failure, or with `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with
-`encode_batch_fast`, the encoder of head `e7e4414b`, which gained 1.4842 on this row; this fall-back was not
-measured at the final code. `compare.log` omits the encoder, gigatoken uses allowed CPUs (1 thread at worker count
-1), peak memory was not measured, and training steps are untouched.
+Only text-mode `hf` bakes take this path; chat/VLM rows, `tokenizer_backend: gigatoken`, tokenizers overriding/binding a
+fast-call step, and Rust tokenizers differing from the wrapper on truncation, padding or special tokens keep the per-row
+map, and `Json` columns use Python batches without Arrow-format read. Without gigatoken, on load/probe failure, or with
+`HALO_TEXT_BAKE_GIGATOKEN=0`, it uses `encode_batch_fast` (head `e7e4414b`, gain 1.4842 here; fall-back unmeasured at
+final code). `compare.log` omits the encoder, gigatoken uses allowed CPUs (1 thread at worker count 1), peak memory was
+not measured, and training steps are untouched.
 
 Parity between `gigatoken` 0.9.0 and `tokenizers` 0.23.1 is checked on the probes and by `batch_digests` on all
 100,000-row sample repeats, not on every corpus or version. Sweeping 1,111,936 non-surrogate code points from `U+0080`
