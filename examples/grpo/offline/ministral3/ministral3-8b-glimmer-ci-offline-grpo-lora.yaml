@@ -7,7 +7,7 @@
 # --- Model ---
 model_name_or_path: runs/sft/ministral3-8b-glimmer-ci-lora-merged
 use_liger_kernel: false               # Liger has no applier for this class
-attn_implementation: sdpa             # same kernel on the A6000 (no flash-attn there) and on H100 reruns
+attn_implementation: sdpa             # same kernel on the local workstation (no flash-attn there) and on H100 reruns
 
 # --- Dataset ---
 dataset:
