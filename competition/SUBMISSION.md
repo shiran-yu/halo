@@ -1,5 +1,4 @@
 # Submission
-
 ## Track
 
 - Track: opt-gpt-oss
@@ -12,28 +11,29 @@
 
 ## What changed and why
 
-Published branches `opt-gigatoken` (`e7e4414b`, `8e9c538a`, `41a1b4a5`) and `opt-review-fixes` (`a4c68bbd`) merge into
-`opt-gpt-oss` at `52b78cf4`, with the same files outside `competition/` as `a4c68bbd` and `opt-hf`. Five changes speed
-up the raw-text bakes that `scripts/before_training/prepare_dataset.py` runs. The baked ids' `batch_digests` matched
-the base's on every repeat, and `gigatoken` runs after matching `openai/gpt-oss-20b` (`null` normalizer, `Isolated`
-`Split` plus `ByteLevel` pre-tokenizer, `<|return|>` `eos_token`) on base Halo's probes. The kit's `rows.yaml` notes
-that base Halo's `tokenizer_backend: gigatoken` matched `hf` on a smaller sample and was not faster.
+Branches `opt-gigatoken` (`e7e4414b`, `8e9c538a`, `41a1b4a5`) and `opt-review-fixes` (`a4c68bbd`) merge into
+`opt-gpt-oss` at `52b78cf4` (matching `a4c68bbd`/`opt-hf` outside `competition/`). Five changes speed up
+`scripts/before_training/prepare_dataset.py` text bakes (`batch_digests` match base every repeat); `gigatoken` runs
+after matching `openai/gpt-oss-20b` (`null` normalizer, `Isolated` `Split` + `ByteLevel`, `<|return|>` `eos_token`) on
+Halo's probes. `rows.yaml` notes Halo's `tokenizer_backend: gigatoken` matched `hf` on a smaller sample and was not
+faster; forced on in one line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`, separate Modal container,
+not paired with `opt-hf`'s 6.6605 HF Jobs run, not measured on this row), it gained 1.9806 with equal digests on
+`qwen3-4b-tokenization-cpu16` (`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`).
 
-At base `db5cca3f`, 16 forked workers each unpickled its BPE tables and called the Python wrapper per document. From
-`e7e4414b`, text bakes on `tokenizer_backend: hf` run in one process (`halo/data/pipeline/text_rows.py`): 16,384-row
-batches split across worker threads sharing one Rust tokenizer, calling `encode_batch_fast` without offsets into
-Arrow list columns; `halo/data/pipeline/rejected_rows.py` checks Arrow columns, and `coordinated_map.py` passes the
-cache name as `new_fingerprint`. From `8e9c538a`, the bake probes `gigatoken` 0.9.0 on base Halo's probe set and,
-where ids match, encodes each batch in one `encode_batch` call; NumPy cuts, appends `<|return|>` and marks empty rows.
-From `41a1b4a5`, the bake maps `Value` text columns in `arrow` format so `gigatoken` reads UTF-8 via `awkward` 2.12.0's
-`from_arrow` without Python strings, and `rejected_rows.py` checks `attention_mask` with one NumPy `reduceat`. The
-review fixes, through `a4c68bbd`, move `find_text_bake_gigatoken` into `halo/data/preprocessed/tokenization.py` and
-make it probe through the bake's own `gigatoken` call, falling back on a probe error; send rows that hold Unicode
-16.0 or 17.0 characters to `encode_batch_fast` (after Megatron-LM PR #8294's per-call fall-back); emit a rejection
-row per row for batches missing the text column; and name encoder and version in the cache key. When `gigatoken` is
-missing or fails on load or on the probes, or with `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake keeps `encode_batch_fast`;
-an HF tokenizer or in-bake error raises. The row pins `tokenizer_backend: hf`; behind it the bake encodes with
-`gigatoken`, which the competition FAQ allows when the token ids stay the same, and we disclose it here.
+At base `db5cca3f`, 16 forked workers each unpickled BPE tables and called Python per document. From `e7e4414b`, text
+bakes on `tokenizer_backend: hf` run in one process (`halo/data/pipeline/text_rows.py`): 16,384-row batches split across
+worker threads sharing one Rust tokenizer, calling `encode_batch_fast` without offsets into Arrow list columns;
+`halo/data/pipeline/rejected_rows.py` checks Arrow columns, and `coordinated_map.py` passes the cache name as
+`new_fingerprint`. From `8e9c538a`, the bake probes `gigatoken` 0.9.0 on base Halo's probe set and, where ids match,
+encodes each batch in one `encode_batch` call; NumPy cuts, appends `<|return|>` and marks empty rows. From `41a1b4a5`,
+it maps `Value` text columns in `arrow` format so `gigatoken` reads UTF-8 via `awkward` 2.12.0's `from_arrow` without
+Python strings, and `rejected_rows.py` checks `attention_mask` with one NumPy `reduceat`. Review fixes through
+`a4c68bbd` move `find_text_bake_gigatoken` to `halo/data/preprocessed/tokenization.py` and probe via the bake's own
+`gigatoken` call (falling back on probe errors); route Unicode 16.0/17.0 rows to `encode_batch_fast` (after Megatron-LM
+PR #8294's per-call fall-back); emit rejection rows for batches missing the text column; and name encoder and version in
+the cache key. On missing `gigatoken`, load/probe errors, or `HALO_TEXT_BAKE_GIGATOKEN=0`, it keeps `encode_batch_fast`;
+HF tokenizer or in-bake errors raise. The row pins `tokenizer_backend: hf`; behind it the bake encodes with `gigatoken`,
+which the competition FAQ allows when token ids stay the same, and we disclose it here.
 
 ## Result
 
