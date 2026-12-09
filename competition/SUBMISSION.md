@@ -1,5 +1,4 @@
 # Submission
-
 ## Track
 
 - Track: opt-inkling
@@ -35,11 +34,10 @@ partner-track entry shares `opt-hf`'s code with no uniqueness claim and merges `
 
 ## Result
 
-Input rows per second over the cold packed text bake of `HuggingFaceFW/fineweb-edu` `sample-10BT` with
-`thinkingmachines/Inkling-2-Small`, whose tokenizer `Inkling-2-Mini` shares, via `compare.py run` in a 192-CPU Hugging
-Face Jobs `h200` container on `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Each side ran on 16 CPUs 0-15 with no H200
-work, 1 warm-up and 3 interleaved repeats against base `db5cca3f`, with no seed. Whole sample: 3,020.0 rows/s base,
-14,082.5 rows/s head, gain 4.6631, +366.31%, outside the kit's noise margin; a second container gained 4.1809.
+Input rows/s on the cold packed text bake of `HuggingFaceFW/fineweb-edu` `sample-10BT` with
+`thinkingmachines/Inkling-2-Small` (tokenizer shared by `Inkling-2-Mini`) via `compare.py run`, 192-CPU HF Jobs `h200`
+container (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), 16 CPUs 0-15, no H200 work, 1 warm-up, 3 repeats vs
+`db5cca3f`, no seed: 3,020.0 base, 14,082.5 head rows/s, gain 4.6631 (+366.31%), outside noise; second container 4.1809.
 
 Every repeat at `c5300dad` in job `6b132f0bdccc34da944f4bc1` passed `inputs`, `batch_digests`, `cold_launches`, and
 `whole_launch`. Median launch time fell from 50.1 to 25.5 s, saving 24.6 s, and CPU share fell from 0.62 to 0.12. Head
@@ -47,7 +45,7 @@ Every repeat at `c5300dad` in job `6b132f0bdccc34da944f4bc1` passed `inputs`, `b
 gained 3.2609 (3-run median, 3.2426 to 3.4490), and 3.7627 on `Inkling-2-Small` tokenization. Alone from `8e9c538a` to
 `41a1b4a5`, Arrow read gained 1.2678 from 12,498.4 to 15,845.3 rows/s outside a 0.1065 margin. At `41a1b4a5`, before
 review fixes, 2 runs gained 4.2816 and 9.7531, the second with the base on under half its CPUs, cause not measured. The
-7 entered `a4c68bbd` merges gained 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
+7 tracks' `a4c68bbd` runs gained 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
@@ -61,13 +59,15 @@ and `run.minutes` is null because no cold run from an empty scratch root and cac
 
 ## What it builds on
 
-Pinned Halo packages, chiefly `gigatoken` 0.9.0 by Marcel Rød under MIT at `https://github.com/marcelroed/gigatoken`
-and `awkward` 2.12.0 by Scikit-HEP under BSD-3-Clause at `https://github.com/scikit-hep/awkward`. Base Halo shipped
-the probe set `_equivalence_probes`, which we renamed `build_equivalence_probes`, and `_verify_backend_equivalence` for
-`tokenizer_backend: gigatoken`. In `tools/preprocess_data_fast.py`, Megatron-LM PR #6514 runs `gigatoken` behind HF
-tokenizers, and PR #8294 routes Unicode 17 calls in `_GigatokenTokenizer` to HF. Following the sources the writeup's
-Method names, we wrote Halo's batched tokenization, `_gigatoken_divergence`, NumPy truncation, EOS, and rejection pass,
-per-row Unicode 16.0/17.0 routing, ranges, Arrow filter, `reduceat`, Arrow read, and map fingerprint.
+Pinned Halo packages, chiefly `gigatoken` 0.9.0 (Marcel Rød, MIT, `https://github.com/marcelroed/gigatoken`) and
+`awkward` 2.12.0 (Scikit-HEP, BSD-3-Clause, `https://github.com/scikit-hep/awkward`). Base Halo shipped
+`_equivalence_probes` (renamed `build_equivalence_probes`) and `_verify_backend_equivalence` for
+`tokenizer_backend: gigatoken`; forced on in one line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`,
+separate Modal container, not paired with `opt-hf`'s 6.6605 HF Jobs run, not measured on this row), it gained 1.9806 on
+`qwen3-4b-tokenization-cpu16` (`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). Megatron-LM
+PR #6514 (`tools/preprocess_data_fast.py`) runs `gigatoken` behind HF; PR #8294 routes Unicode 17 calls in
+`_GigatokenTokenizer` to HF. Per the writeup's Method, we wrote batched tokenization, `_gigatoken_divergence`, NumPy
+truncation/EOS/rejection, per-row Unicode 16.0/17.0 guard, Arrow filter, `reduceat`, Arrow read, and fingerprint.
 
 ## Limits
 
