@@ -49,9 +49,9 @@ prints them. Training:
 `bash glimmer_ci/train_ministral3_8b.sh /data/glimmer_ci_out sft,dpo` on one GPU runs the SFT recipe
 `examples/sft/ministral3/ministral3-8b-glimmer-ci-sft-lora.yaml`, then the DPO recipe the manifest names, both at
 `seed: 42`; in a fresh checkout it first fetches `sft.jsonl` and `dpo.jsonl` from `shiran-yu/glimmer-ci-train` into
-`data/glimmer_ci`, where the recipes read them. We reran this from a fresh checkout of this branch on Dec 5. SFT
-ended at the shipped loss, DPO within a ten-thousandth of it, and the dev score within one item; the writeup's
-Training section gives the numbers.
+`data/glimmer_ci`, where the recipes read them. We reran this from a fresh checkout of this branch. SFT
+ended at the shipped loss, and DPO and the dev score came out close to the shipped run; the writeup's Training
+section gives the numbers.
 `bash glimmer_ci/make_data.sh data/glimmer_ci` rebuilds those rows byte for byte on CPU from the published sample
 files copied into `data/glimmer_ci`.
 The writeup's "How to reproduce" gives every step, including the Open WebUI and PrivacyLens runs

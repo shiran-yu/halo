@@ -85,7 +85,7 @@ result:
   baseline: 0.7778  # headline number WITHOUT your change (base commit, or the base model)
   value: 0.8506     # the same WITH it
   repeats: 3        # how many times you measured each side. At least 3.
-  seed: 0
+  seed: 42
   conditions: "600 held-out items (glimmer_ci.generate --split heldout --seed 1000000, sha256 449017bf), sampling
     seeds 0, 1, 2, temperature 0.1, top_p 0.95, 1024 max new tokens, batch 16, transformers in the Halo image, base
     and trained model in one job on 1x H200; paired 95% CI of the difference +0.045 to +0.101"
@@ -165,7 +165,7 @@ partner:
     1,200 requests that compared it with Kimi as a judge, then the 1,200 held-out seed-0 replies of base and the
     shipped model. Code that calls Token Factory: the teacher step of glimmer_ci/make_data.sh through
     glimmer_ci/backends.py (generate_openai), and glimmer_ci/judge.py."          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/shiran-yu/glimmer-ci"  # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
