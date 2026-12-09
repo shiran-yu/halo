@@ -6,7 +6,7 @@
 - Category (optimization tracks): data-processing
 - Reference row (optimization tracks): inkling2-small-data-processing-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-inkling) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-inkling
 
 ## What changed and why
