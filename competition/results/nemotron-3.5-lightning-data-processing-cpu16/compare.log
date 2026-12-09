@@ -1,0 +1,43 @@
+[modal_compare] row=nemotron-3.5-lightning-data-processing-cpu16 base=db5cca3f2f529557a50dc9c76d116469dfbbdb32 head=bb32e87f4423180a6b9aa479db821f55436e9c35 repeats=3
+[modal_compare] halo.__file__=/repo/halo/__init__.py
+[modal_compare] nproc=18
+[modal_compare] os.sched_getaffinity(0) (34 CPUs)=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
+[modal_compare] nvidia-smi -L:
+none (CPU-only container)
+[modal_compare] running in /repo: python scripts/benchmarks/reference/compare.py run nemotron-3.5-lightning-data-processing-cpu16 --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 3
+[compare] scratch root /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16 (from REF_ROOT)
+[compare] nemotron-3.5-lightning-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Fetching 7 files:  29%|██▊       | 2/7 [00:00<00:00, 18.74it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 10.75it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 11.14it/s]
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/warm-up-head
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/warm-up-base
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/base-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/head-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/head-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/base-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/base-3
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/sample/head-3
+nemotron-3.5-lightning-data-processing-cpu16: base db5cca3f2f52, head bb32e87f4423
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       3,403.8            14,836.8    4.359  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 4.359 (+335.9%, 1 points outside noise)
+[compare] wrote /tmp/reference/nemotron-3.5-lightning-data-processing-cpu16/results/nemotron-3.5-lightning-data-processing-cpu16/result.json

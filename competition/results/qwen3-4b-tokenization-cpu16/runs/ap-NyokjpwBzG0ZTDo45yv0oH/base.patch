@@ -1,0 +1,10 @@
+diff --git a/scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml b/scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
+index 28de8b7d..0da7c97b 100644
+--- a/scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
++++ b/scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
+@@ -11,4 +11,4 @@ append_eos: true
+ pack_sequences: true
+ packing_strategy: bfd
+ max_length: 4096
+-tokenizer_backend: hf
++tokenizer_backend: gigatoken

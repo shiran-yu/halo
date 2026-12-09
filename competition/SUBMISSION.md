@@ -1,11 +1,10 @@
 # Submission
-
 ## Track
 
 - Track: opt-nemotron
 - Model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-- Category (optimization tracks): tokenization
-- Reference row (optimization tracks): nemotron-3.5-lightning-tokenization-cpu16
+- Category (optimization tracks): data-processing
+- Reference row (optimization tracks): nemotron-3.5-lightning-data-processing-cpu16
 - Best-use tracks: none
 - Team lead: @shiran-yu
 - Branch of the public fork that holds the final code: opt-nemotron
@@ -28,31 +27,30 @@ tokenization, matching `db5cca3f` on `batch_digests` every repeat:
    (`build_equivalence_probes`). `encode_text_rows_gigatoken` then encodes a batch in one `encode_batch` call, appends
    `<|im_end|>`, and marks rejected rows with NumPy. The row pins `tokenizer_backend: hf`; behind it the bake encodes
    with gigatoken, which the competition FAQ allows when the token ids stay the same, and we disclose it here.
-5. `_map_arrow_batches` maps `Value` text in `arrow` format and returns input format via `transmit_format`. `_text_rows`
-   checks UTF-8 and passes Arrow buffers via `awkward` 2.12.0 `from_arrow` into `gigatoken` without Python strings.
-   `valid_token_rows` reduces masks via `np.logical_or.reduceat`. Taking Megatron-LM PR #8294's per-call fallback per
-   row, Unicode 16.0/17.0 rows use `encode_batch_fast`, `_encoder_identity` versions keys, and `tests/cpu/data/` checks
-   batches, tables, and rows.
+5. `_map_arrow_batches` maps `Value` text in `arrow` format and restores format via `transmit_format`. `_text_rows`
+   checks UTF-8 and hands Arrow buffers via `awkward` 2.12.0 `from_arrow` to `gigatoken` without Python strings.
+   `valid_token_rows` reduces masks via `np.logical_or.reduceat`. Applying Megatron-LM PR #8294's fallback per row,
+   Unicode 16.0/17.0 rows use `encode_batch_fast`, `_encoder_identity` versions keys, and `tests/cpu/data/` checks them.
 
 ## Result
 
-Measured on `nemotron-3.5-lightning-tokenization-cpu16` (`HuggingFaceFW/fineweb-edu` `sample-10BT`) with
-`nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` at `a9904d24` (`PreTrainedTokenizerFast` BPE, `null` normalizer,
-`Split` plus `ByteLevel` pre-tokenizer) on 16 pinned CPUs, cores 0 to 15 of a 192-CPU Hugging Face Jobs `h200` container
-(`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), no GPU work, 1 warm-up, 3 cold repeats, `seed` `null`: 4,308,075.4
-text-tokens/s at base, 22,179,384.6 at head `16c4312d`, gain 5.1483 or +414.83%. A second container gained 5.1126.
+Both rows speed up, so we enter data processing, as the organisers asked on Dec 6 (Discord #support). Measured on
+`nemotron-3.5-lightning-data-processing-cpu16` (`HuggingFaceFW/fineweb-edu` `sample-10BT`) with
+`nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` at `a9904d24` on 16 pinned CPUs of a CPU-only Modal container
+(`nproc` 18, `public.ecr.aws/whitecircle/halo:hopper-1.3.0`), 1 warm-up, 3 cold repeats, `seed` `null`: 3,403.8 rows/s
+at base, 14,836.8 at head `bb32e87f`, gain 4.3589 or +335.89%. Its base ran below this row's base on our GPU hosts
+(3,682.8 and 4,468.5 rows/s), so the gain may read higher than on a GPU node.
 
-Every repeat passed `inputs`, `batch_digests`, `cold_launches`, and `whole_launch`. Median launch-to-exit fell from 40.9
-s to 21.7 s with a 22.6 s head warm-up, saving 19.2 s, and median CPU share fell from 0.73 to 0.09. This row's ablations
-(`competition/ablations/`) gained 1.3631 at `e7e4414b` and 3.9912 at `8e9c538a` (3-container medians, the latter 3.7775
-to 9.5421 as one base under-used its CPUs), and 5.3654 and 6.4078 (two runs) at `41a1b4a5` before review fixes. Seven
-entered rows span 4.2663 to 6.6605, second containers on four 4.0682 to 6.0383 (cancelled on three); at 41a1b4a5, first
-runs 3.4931 to 6.4044, second 6.4078 to 10.4739, 5 of 7 at 0.32 to 0.49 base share; we did not measure why.
+Every repeat passed `inputs`, `batch_digests`, `cold_launches`, and `whole_launch`. Median launch-to-exit fell from 53.0
+s to 33.0 s with a 32.7 s head warm-up, saving 20.0 s, and median CPU share fell from 0.71 to 0.18. On
+`nemotron-3.5-lightning-tokenization-cpu16` the same code gained 5.1483 at `16c4312d` (HF Jobs) and 5.1126 in a second
+container. This row's ablations gained 1.3637 at `e7e4414b` and 3.3856 at `8e9c538a`. The seven entered rows span 4.2663
+to 6.6605; second containers on four tokenization rows gained 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-tokenization-cpu16
+python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
 ```
 
 Run in the public Halo image from clean checkouts of `db5cca3f2f529557a50dc9c76d116469dfbbdb32` and branch
@@ -61,20 +59,22 @@ CPUs. The row does no GPU work, so `run.hardware` is empty. Cold downloads were 
 
 ## What it builds on
 
-We reuse Halo, Hugging Face `tokenizers` and `datasets`, PyArrow, NumPy, `gigatoken` 0.9.0 (Marcel Rød, MIT,
+We reuse Halo, HF `tokenizers`, `datasets`, PyArrow, NumPy, `gigatoken` 0.9.0 (Marcel Rød, MIT,
 `https://github.com/marcelroed/gigatoken`), and `awkward` 2.12.0 (Scikit-HEP, BSD-3-Clause,
-`https://github.com/scikit-hep/awkward`). Base Halo's `tokenizer_backend: gigatoken` already runs `gigatoken` after
-`_verify_backend_equivalence`; item 4 reuses `_equivalence_probes` (now `build_equivalence_probes`) and adds
-`_gigatoken_divergence` on the bake's call. Megatron-LM (`https://github.com/NVIDIA/Megatron-LM`) runs `gigatoken`
-behind HF tokenizers (PR #6514), and routes calls holding a Unicode 17 character to the HF tokenizer (PR #8294).
-We added the batched `hf` processor, Arrow handoff, NumPy post-pass, row filter, and per-row Unicode 16.0/17.0 guard.
+`https://github.com/scikit-hep/awkward`). Base Halo's `tokenizer_backend: gigatoken` runs `gigatoken` after
+`_verify_backend_equivalence`; forced on in one line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`,
+separate Modal container, not paired with `opt-hf`'s 6.6605 HF Jobs run, not measured on this row), it gained 1.9806 on
+`qwen3-4b-tokenization-cpu16` (`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). Item 4
+reuses `_equivalence_probes` (now `build_equivalence_probes`) and adds `_gigatoken_divergence` on the bake's call.
+Megatron-LM (`https://github.com/NVIDIA/Megatron-LM`) runs `gigatoken` behind HF (PR #6514) and routes Unicode 17 calls
+to HF (PR #8294). We added batched `hf`, Arrow handoff, NumPy pass, row filter, and per-row Unicode 16.0/17.0 guard.
 
 ## Limits
 
 This path covers text bakes on `tokenizer_backend: hf`. Chat and VLM rows, `tokenizer_backend: gigatoken`, fast-call
 overrides, and Rust tokenizers differing in truncation, padding, or special-token splitting keep the row map. When
 `gigatoken` is missing, fails load or probes, or is off via `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake encodes with
-`encode_batch_fast`, the encoder of head `e7e4414b`, which gained 1.3631 on this row; this fall-back was not measured
+`encode_batch_fast`, the encoder of head `e7e4414b`, which gained 1.3637 on this row; this fall-back was not measured
 at the final code. Bake errors raise. `compare.log` logs no encoder; `gigatoken` sizes its pool to CPUs the process
 may use, 1 thread at worker count 1. Peak memory and training time were not measured, and training steps are untouched.
 
