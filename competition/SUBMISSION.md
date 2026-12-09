@@ -6,7 +6,7 @@
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-hf) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-hf
 
 ## What changed and why
