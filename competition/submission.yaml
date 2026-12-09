@@ -187,7 +187,7 @@ trajectories: []
 builds_on:          # anyone else's published work you reused. You only get credit for what you add on top.
 - "awkward 2.12.0 (Scikit-HEP, BSD-3-Clause, https://github.com/scikit-hep/awkward), which gigatoken depends on: its from_arrow hands gigatoken the text column's Arrow buffers in item 5 of the description"
 - "gigatoken 0.9.0 by Marcel Rød (MIT, https://github.com/marcelroed/gigatoken): its encode_batch encodes each batch in item 4 of the description; Halo pins it as an optional extra and its image installs it"
-- "Halo's tokenizer_backend: gigatoken backend (whitecircle/halo): item 4 runs its probe set (build_equivalence_probes, halo/model_loading/tokenizer_backend.py) before the bake uses gigatoken"
+- "Halo's tokenizer_backend: gigatoken backend (whitecircle/halo): item 4 runs its probe set (build_equivalence_probes, halo/model_loading/tokenizer_backend.py) before the bake uses gigatoken. Forced on db5cca3f in one line (head 4c8c8831, competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/), that backend gained 1.9806 on qwen3-4b-tokenization-cpu16 (3,516,473.9 to 6,964,645.7 text-tokens/s, margin 0.0352) in a separate Modal container (official base db5cca3f hf vs base plus gigatoken), not paired with opt-hf's Hugging Face Jobs 6.6605 run; it was not measured on mistral-small-4-tokenization-cpu16"
 - "Megatron-LM (NVIDIA, https://github.com/NVIDIA/Megatron-LM): tools/preprocess_data_fast.py (PR #6514) encodes with gigatoken behind HF tokenizers, as item 4 does; its _GigatokenTokenizer (PR #8294) sends a call that holds a Unicode 17 character to the HF tokenizer, which the bake's Unicode 16.0/17.0 guard does per row"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
@@ -213,14 +213,26 @@ notes: "Measured with compare.py run in a Hugging Face Jobs container (h200 flav
   986ca4ee (job 6b1338515f905d9800576027), this branch's merge of a4c68bbd, the text bake after its review fixes;
   outside competition/ the seven track branches hold the same files as a4c68bbd, which descends from the commits named
   below.
-  Each of the seven rows we enter, one per track, is entered as one run at its track branch's merge of a4c68bbd; the
+  Each track has one run at its track branch's merge of a4c68bbd, on Hugging Face Jobs; the
   containers printed 192 CPUs (224 for gemma4-26b-a4b and gpt-oss-20b) and the base kept 0.59 to 0.73 of its CPUs busy.
   Gains, dp for data-processing and tok for tokenization: gemma4-26b-a4b tok 4.2663, gpt-oss-20b tok 4.5562,
-  inkling2-small dp 4.6631, mistral-small-4 tok 5.0415, muse-glimmer-30b tok 4.5230, nemotron-3.5-lightning tok 5.1483,
+  inkling2-small dp 4.6631, mistral-small-4 tok 5.0415, muse-glimmer-30b tok 4.5230, nemotron-3.5-lightning tok 5.1483
+  (opt-nemotron enters its dp row instead, 4.3589 in a CPU-only Modal container),
   qwen3-4b tok 6.6605. competition/results/ holds these seven runs and, in four rows' runs/, their second containers, and
   competition/results/hf_jobs.tsv every compare.py job we ran on Hugging Face Jobs. Second containers at the entered
   heads gained 4.0682 to 6.0383 on four rows, each below its entered run; on the other three rows they were cancelled
-  mid-run. The same rows at 41a1b4a5, before the review fixes (competition/ablations/without-review-fixes-<row>/),
+  mid-run. A third qwen3-4b tok container ran on Modal (app ap-NyokjpwBzG0ZTDo45yv0oH; H200 listed and unused, 16
+  pinned CPUs, nproc 18, 34 CPUs in the affinity mask;
+  competition/results/qwen3-4b-tokenization-cpu16/runs/ap-NyokjpwBzG0ZTDo45yv0oH/): head 7997882e, the same code as
+  803166d8, gained 5.7641 (3,173,297.7 to 18,291,251.8 text-tokens/s, margin 0.2576, all four checks passing) against
+  base 51f86762, db5cca3f with the kit config's tokenizer_backend set to gigatoken (base.patch); the kit renders the
+  head's config for both sides, so the base ran db5cca3f's code on tokenizer_backend: hf, and the run is marked
+  kit_modified. Base Halo's tokenizer_backend: gigatoken backend, forced on db5cca3f in one line (head 4c8c8831,
+  head.patch), ran in one Modal container on Dec 6 (app ap-aTTB3LJK6IN0MYvdGhXud0;
+  competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/): 1.9806 on qwen3-4b tok, base
+  3,516,473.9 and head 6,964,645.7 text-tokens/s, margin 0.0352, CPU share 0.717 to 0.551, launch 49.2 s to 34.0 s,
+  all four checks passing; not paired with opt-hf's Hugging Face Jobs 6.6605 run, not measured on
+  mistral-small-4-tokenization-cpu16. The same rows at 41a1b4a5, before the review fixes (competition/ablations/without-review-fixes-<row>/),
   gained 4.1255, 4.8459, 4.2816, 5.1073, 3.4931, 5.3654 and 6.4044 in the order above in a first run each. A second run
   each on Dec 5 gained 8.4389, 7.4747, 9.7531, 8.1346, 10.4739, 6.4078 and 7.5943. In 5 of those 7 runs the base kept
   0.32 to 0.49 of its CPUs busy, and we did not measure the cause.

@@ -1,5 +1,4 @@
 # Submission
-
 ## Track
 
 - Track: opt-mistral
@@ -46,7 +45,7 @@ launch-to-exit time fell from 42.6 s to 22.6 s, with a 23.2 s head warm-up, savi
 launch to exit. Median CPU share, CPU seconds in the clock per pinned CPU and second, fell from 0.71 to 0.09. On this
 row, `e7e4414b` without `gigatoken` gained 1.3709, the median of 3 runs, `8e9c538a` without Arrow reads gained 3.6928,
 the median of 3 runs from 3.4896 to 9.0931, and `41a1b4a5` before review fixes gained 5.1073 and 8.1346 in two runs, the
-second with the base on under half its CPUs, cause not measured. Across all seven entered tracks at `a4c68bbd`, gains
+second with the base on under half its CPUs, cause not measured. Across the seven tracks' runs at `a4c68bbd`, gains
 span 4.2663 to 6.6605 in `submission.yaml` `notes`, and second containers on four 4.0682 to 6.0383 (cancelled on three).
 
 ## How to reproduce
@@ -60,11 +59,13 @@ separate `--root` paths. A cold run from an empty scratch root and Hub cache was
 
 ## What it builds on
 
-This submission reuses Halo and its image dependencies, including `gigatoken` 0.9.0 by Marcel Rød under MIT for Rust
-batch BPE encoding and `awkward` 2.12.0 by Scikit-HEP under BSD-3-Clause for `from_arrow` buffer views. Base Halo's
-`tokenizer_backend: gigatoken` backend provides `_verify_backend_equivalence` and `_equivalence_probes`. NVIDIA
-Megatron-LM's `tools/preprocess_data_fast.py` in PR #6514 encodes with `gigatoken` behind Hugging Face tokenizers, and
-`_GigatokenTokenizer` in PR #8294 sends a call holding a Unicode 17 character to the Hugging Face tokenizer.
+We reuse Halo and image packages: `gigatoken` 0.9.0 (Marcel Rød, MIT) for batch BPE and `awkward` 2.12.0 (Scikit-HEP,
+BSD-3-Clause) for `from_arrow` views. Base Halo's `tokenizer_backend: gigatoken` provides `_verify_backend_equivalence`
+and `_equivalence_probes`; forced on in one line (official base `db5cca3f` `hf` vs base+`gigatoken` `4c8c8831`, separate
+Modal container, not paired with `opt-hf`'s 6.6605 HF Jobs run, not measured on this row), it gained 1.9806 on
+`qwen3-4b-tokenization-cpu16` (`competition/ablations/halo-gigatoken-backend-qwen3-4b-tokenization-cpu16/`). Megatron-LM
+`tools/preprocess_data_fast.py` (PR #6514) uses `gigatoken` behind HF; `_GigatokenTokenizer` (PR #8294) routes Unicode
+17 to HF.
 
 ## Limits
 
@@ -76,12 +77,11 @@ and `tokenizers` 0.23.1 differ on Mistral Small 4 for 13 code points, all Unicod
 Megatron-LM's fallback sends Unicode 16.0 or 17.0 rows to `encode_batch_fast`, with none in the 100,000-row sample
 and the bake not rerun over the sweep. Parity is checked on probes, `batch_digests`, and these versions only.
 
-When `gigatoken` is missing, fails to load or fails the probes, or is off via `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake
-encodes with `encode_batch_fast`, the encoder of head `e7e4414b`, which gained 1.3709 on this row, and this fallback
-was not measured at the final code. `compare.log` omits encoder names, and `gigatoken` sizes its thread pool to the
-CPUs the process may use and runs on one thread at 1 worker. On `mistral-small-4-data-processing-cpu16`, which adds
-packing and saving, `8e9c538a` gained 3.3051 in 1 run, from 3,384.0 to 11,184.4 rows/s, with stage shares unmeasured
-and no rerun at `a4c68bbd`. Peak memory is unmeasured, and training steps are untouched.
+On missing `gigatoken`, load/probe failure, or `HALO_TEXT_BAKE_GIGATOKEN=0`, the bake uses `encode_batch_fast` (head
+`e7e4414b`, gain 1.3709 here; fallback unmeasured at final code). `compare.log` omits encoder names, and `gigatoken`
+sizes its pool to allowed CPUs (1 thread at 1 worker). On `mistral-small-4-data-processing-cpu16` (adding packing and
+saving), `8e9c538a` gained 3.3051 in 1 run (3,384.0 to 11,184.4 rows/s), stage shares unmeasured, no rerun at
+`a4c68bbd`. Peak memory is unmeasured, and training steps are untouched.
 
 ## Acknowledgment
 
