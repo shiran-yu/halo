@@ -6,7 +6,7 @@
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): gpt-oss-20b-tokenization-cpu16
 - Best-use tracks: none
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup](https://huggingface.co/spaces/shiran-yu/halo-opt-gpt-oss) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: opt-gpt-oss
 
 ## What changed and why
