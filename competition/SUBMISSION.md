@@ -8,7 +8,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Track: ft-mistral
 - Model: mistralai/Ministral-3-8B-Instruct-2512-BF16
 - Best-use tracks: modal, nebius (Token Factory)
-- Team lead: @shiran-yu
+- Team lead: @shiran-yu · [writeup and demo](https://huggingface.co/spaces/shiran-yu/glimmer-ci) · [model](https://huggingface.co/shiran-yu/Ministral-3-8B-Glimmer-CI) · [data](https://huggingface.co/datasets/shiran-yu/glimmer-ci-train) · [agent trajectories](https://huggingface.co/datasets/shiran-yu/halo-trajectories)
 - Branch of the public fork that holds the final code: ft-mistral
 
 ## What changed and why
